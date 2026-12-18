@@ -18,6 +18,11 @@ use App\Modules\Cms\Http\Controllers\PortfolioCategoryController;
 use App\Modules\Cms\Http\Controllers\PortfolioController;
 use App\Modules\Cms\Http\Controllers\SeoController;
 use App\Modules\Cms\Http\Controllers\ServiceController;
+use App\Modules\Dashboard\Http\Controllers\DashboardController;
+use App\Modules\Finance\Http\Controllers\AccountController;
+use App\Modules\Finance\Http\Controllers\ExpenseController;
+use App\Modules\Finance\Http\Controllers\InvoiceController;
+use App\Modules\Finance\Http\Controllers\PaymentController;
 use App\Modules\Sales\Http\Controllers\CustomerController;
 use App\Modules\Sales\Http\Controllers\LeadSourceController;
 use App\Modules\Sales\Http\Controllers\ProjectController;
@@ -152,6 +157,33 @@ Route::middleware(['auth:sanctum', 'user.active', 'throttle:backoffice'])->group
         Route::get('projects/{project}', [ProjectController::class, 'show'])->middleware('can:projects.view')->name('projects.show');
         Route::patch('projects/{project}', [ProjectController::class, 'update'])->middleware('can:projects.update')->name('projects.update');
         Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->middleware('can:projects.delete')->name('projects.destroy');
+
+        // M5 — Keuangan & Beranda
+        Route::get('dashboard', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
+
+        Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+        Route::post('accounts', [AccountController::class, 'store'])->middleware('can:accounts.manage')->name('accounts.store');
+        Route::patch('accounts/{account}', [AccountController::class, 'update'])->middleware('can:accounts.manage')->name('accounts.update');
+        Route::delete('accounts/{account}', [AccountController::class, 'destroy'])->middleware('can:accounts.manage')->name('accounts.destroy');
+
+        Route::get('invoices', [InvoiceController::class, 'index'])->middleware('can:invoices.view')->name('invoices.index');
+        Route::post('invoices', [InvoiceController::class, 'store'])->middleware('can:invoices.create')->name('invoices.store');
+        Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->middleware('can:invoices.view')->name('invoices.show');
+        Route::put('invoices/{invoice}', [InvoiceController::class, 'update'])->middleware('can:invoices.update')->name('invoices.update');
+        Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->middleware('can:invoices.delete')->name('invoices.destroy');
+        Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->middleware('can:invoices.view')->name('invoices.pdf');
+        Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->middleware('can:invoices.issue')->name('invoices.issue');
+        Route::post('invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->middleware('can:invoices.issue')->name('invoices.cancel');
+
+        Route::get('payments', [PaymentController::class, 'index'])->middleware('can:payments.view')->name('payments.index');
+        Route::post('payments', [PaymentController::class, 'store'])->middleware('can:payments.create')->name('payments.store');
+        Route::delete('payments/{payment}', [PaymentController::class, 'destroy'])->middleware('can:payments.delete')->name('payments.destroy');
+
+        Route::get('expenses', [ExpenseController::class, 'index'])->middleware('can:expenses.view')->name('expenses.index');
+        Route::post('expenses', [ExpenseController::class, 'store'])->middleware('can:expenses.create')->name('expenses.store');
+        Route::get('expenses/{expense}', [ExpenseController::class, 'show'])->middleware('can:expenses.view')->name('expenses.show');
+        Route::patch('expenses/{expense}', [ExpenseController::class, 'update'])->middleware('can:expenses.update')->name('expenses.update');
+        Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])->middleware('can:expenses.delete')->name('expenses.destroy');
 
         Route::get('seo/sitemap', [SeoController::class, 'sitemap'])->middleware('can:seo.view')->name('seo.sitemap');
         Route::get('seo/settings', [SeoController::class, 'settings'])->middleware('can:seo.view')->name('seo.settings');

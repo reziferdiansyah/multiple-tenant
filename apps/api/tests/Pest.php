@@ -106,3 +106,5 @@ function inTenant(Tenant $tenant, callable $callback): mixed
 {
     return app(TenantContext::class)->run($tenant, $callback);
 }
+
+require_once __DIR__.'/Feature/Finance/FinanceHelpers.php';

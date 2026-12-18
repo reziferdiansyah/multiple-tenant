@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        // Dokumen keuangan (bukti bayar, nota): tidak pernah disajikan langsung, hanya lewat signed URL.
+        'private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

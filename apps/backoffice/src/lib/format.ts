@@ -30,3 +30,8 @@ export function initialsOf(name: string): string {
     .join("")
     .toUpperCase();
 }
+
+/** Tanggal lokal YYYY-MM-DD (nilai input type="date"). */
+export function isoDate(date: Date): string {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}

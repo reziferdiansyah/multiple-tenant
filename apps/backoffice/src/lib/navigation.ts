@@ -140,7 +140,45 @@ const salesGroup: NavGroup = {
     },
   ],
 };
-tenantNavigation.splice(1, 0, salesGroup, websiteGroup);
+/** Menu keuangan: invoice, pembayaran, pengeluaran, daftar akun. */
+const financeGroup: NavGroup = {
+  title: "Keuangan",
+  items: [
+    {
+      label: "Invoice",
+      description: "Tagih customer per proyek atau termin, unduh PDF, dan pantau yang belum lunas.",
+      href: "/invoices",
+      icon: "fileText",
+      module: "finance",
+      permission: "invoices.view",
+    },
+    {
+      label: "Pembayaran",
+      description: "Uang masuk dari customer beserta bukti transfernya.",
+      href: "/payments",
+      icon: "arrowDownLeft",
+      module: "finance",
+      permission: "payments.view",
+    },
+    {
+      label: "Pengeluaran",
+      description: "Catat biaya seperti bensin, upah, dan material, per proyek bila perlu.",
+      href: "/expenses",
+      icon: "wallet",
+      module: "finance",
+      permission: "expenses.view",
+    },
+    {
+      label: "Daftar Akun",
+      description: "Kas & bank, jenis pendapatan, dan pos biaya yang dipakai saat mencatat.",
+      href: "/accounts",
+      icon: "book",
+      module: "finance",
+      permission: "accounts.manage",
+    },
+  ],
+};
+tenantNavigation.splice(1, 0, salesGroup, financeGroup, websiteGroup);
 
 /** Menu Super Admin (tidak membutuhkan tenant aktif). */
 export const adminNavigation: NavGroup = {

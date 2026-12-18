@@ -40,6 +40,21 @@ class ProjectResource extends JsonResource
             'status' => $this->status->value,
             'contract_value' => $this->contract_value,
             'notes' => $this->notes,
+            'finance' => $this->when($this->getAttribute('finance') === true, function (): array {
+                $money = fn (mixed $value): string => bcadd((string) ($value ?? 0), '0', 2);
+                $expenses = $money($this->getAttribute('expense_total'));
+                $invoiced = $money($this->getAttribute('invoiced_total'));
+
+                return [
+                    'invoiced' => $invoiced,
+                    'paid' => $money($this->getAttribute('paid_total')),
+                    'expenses' => $expenses,
+                    'uninvoiced' => bcsub($money($this->contract_value), $invoiced, 2),
+                    'profit' => bcsub($money($this->contract_value), $expenses, 2),
+                    'invoices_count' => (int) $this->getAttribute('invoices_count'),
+                    'expenses_count' => (int) $this->getAttribute('expenses_count'),
+                ];
+            }),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

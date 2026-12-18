@@ -58,14 +58,14 @@ it('updates roles and status of a member', function () {
     $staff = addMember($this->tenant);
     $membership = membershipOf($this->tenant, $staff);
     $custom = actingInTenant($this->owner, $this->tenant)
-        ->postJson('/api/v1/backoffice/roles', ['name' => 'Finance', 'permissions' => ['dashboard.view']])
+        ->postJson('/api/v1/backoffice/roles', ['name' => 'Gudang', 'permissions' => ['dashboard.view']])
         ->json('data.id');
 
     actingInTenant($this->owner, $this->tenant)
         ->patchJson("/api/v1/backoffice/members/{$membership->id}", ['role_ids' => [$custom], 'status' => 'inactive'])
         ->assertOk()
         ->assertJsonPath('data.status', 'inactive')
-        ->assertJsonPath('data.roles.0.slug', 'finance');
+        ->assertJsonPath('data.roles.0.slug', 'gudang');
 
     actingInTenant($staff, $this->tenant)->getJson('/api/v1/backoffice/context')->assertForbidden();
 });

@@ -10,6 +10,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
+import { ProjectFinanceCard } from "@/features/finance/project-finance";
 import { formatRupiah, PROJECT_STATUS, useProject } from "@/features/sales/api";
 import { ConfirmDialog } from "@/features/sales/confirm";
 import { CustomerPicker } from "@/features/sales/customer-picker";
@@ -126,7 +127,8 @@ function ProjectEditor({ project }: { project: Project | null }) {
               if (!project) router.replace(`/projects/${result.data.id}`);
               else setForm((f) => ({ ...f, actual_end_date: result.data.actual_end_date ?? "" }));
             },
-            onError: (e) => toast.error("Proyek belum tersimpan", e instanceof ApiError && e.status === 422 ? "Periksa kembali isian yang ditandai merah." : errorMessage(e)),
+            onError: (e) =>
+              toast.error("Proyek belum tersimpan", e instanceof ApiError && e.status === 422 ? "Periksa kembali isian yang ditandai merah." : errorMessage(e)),
           });
         }}
       >
@@ -138,12 +140,27 @@ function ProjectEditor({ project }: { project: Project | null }) {
               <CardHeader title="Data proyek" icon="tool" description={project?.project_number} />
               <div className="grid gap-4 p-5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <CustomerPicker value={form.customer} onChange={(c) => set("customer", c)} error={err("customer_id")} disabled={readOnly || fromQuotation} canCreate={can("customers.create")} />
+                  <CustomerPicker
+                    value={form.customer}
+                    onChange={(c) => set("customer", c)}
+                    error={err("customer_id")}
+                    disabled={readOnly || fromQuotation}
+                    canCreate={can("customers.create")}
+                  />
                   {fromQuotation && <p className="mt-1.5 text-xs text-ink-muted">Customer mengikuti penawaran asal.</p>}
                 </div>
                 <div className="sm:col-span-2">
                   <Field label="Nama proyek" error={err("name")}>
-                    {(p) => <Input {...p} required maxLength={200} placeholder="Sumur bor 80 meter rumah Pak Budi" value={form.name} onChange={(e) => set("name", e.target.value)} />}
+                    {(p) => (
+                      <Input
+                        {...p}
+                        required
+                        maxLength={200}
+                        placeholder="Sumur bor 80 meter rumah Pak Budi"
+                        value={form.name}
+                        onChange={(e) => set("name", e.target.value)}
+                      />
+                    )}
                   </Field>
                 </div>
                 <div className="sm:col-span-2">
@@ -171,7 +188,15 @@ function ProjectEditor({ project }: { project: Project | null }) {
                   {(p) => <Input {...p} type="date" value={form.start_date} onChange={(e) => set("start_date", e.target.value)} />}
                 </Field>
                 <Field label="Target selesai" error={err("target_end_date")}>
-                  {(p) => <Input {...p} type="date" min={form.start_date || undefined} value={form.target_end_date} onChange={(e) => set("target_end_date", e.target.value)} />}
+                  {(p) => (
+                    <Input
+                      {...p}
+                      type="date"
+                      min={form.start_date || undefined}
+                      value={form.target_end_date}
+                      onChange={(e) => set("target_end_date", e.target.value)}
+                    />
+                  )}
                 </Field>
                 <Field label="Selesai sebenarnya" error={err("actual_end_date")} hint="Terisi otomatis saat status Selesai.">
                   {(p) => <Input {...p} type="date" value={form.actual_end_date} onChange={(e) => set("actual_end_date", e.target.value)} />}
@@ -196,8 +221,23 @@ function ProjectEditor({ project }: { project: Project | null }) {
                       </Select>
                     )}
                   </Field>
-                  <Field label="Nilai kontrak (Rp)" error={err("contract_value")} hint={form.contract_value ? formatRupiah(form.contract_value) : "Nilai yang disepakati dengan customer."}>
-                    {(p) => <Input {...p} type="number" inputMode="decimal" min={0} step="any" className="tabular-nums" value={form.contract_value} onChange={(e) => set("contract_value", e.target.value)} />}
+                  <Field
+                    label="Nilai kontrak (Rp)"
+                    error={err("contract_value")}
+                    hint={form.contract_value ? formatRupiah(form.contract_value) : "Nilai yang disepakati dengan customer."}
+                  >
+                    {(p) => (
+                      <Input
+                        {...p}
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="any"
+                        className="tabular-nums"
+                        value={form.contract_value}
+                        onChange={(e) => set("contract_value", e.target.value)}
+                      />
+                    )}
                   </Field>
                 </div>
               </Card>
@@ -214,6 +254,8 @@ function ProjectEditor({ project }: { project: Project | null }) {
                 </div>
               </Card>
             )}
+
+            {project && <ProjectFinanceCard project={project} />}
 
             {!readOnly && (
               <div className="space-y-2">

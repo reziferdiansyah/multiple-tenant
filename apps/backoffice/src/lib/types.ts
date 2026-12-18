@@ -300,5 +300,138 @@ export type Project = {
   status: ProjectStatus;
   contract_value: string;
   notes: string | null;
+  /** Ada bila user boleh melihat invoice/pengeluaran. */
+  finance?: ProjectFinance;
   created_at: string;
+};
+
+export type ProjectFinance = {
+  invoiced: string;
+  paid: string;
+  expenses: string;
+  uninvoiced: string;
+  profit: string;
+  invoices_count: number;
+  expenses_count: number;
+};
+
+/* ---------------------------------- M5 ---------------------------------- */
+
+export type AccountType = "cash" | "income" | "expense";
+
+export type Account = {
+  id: number;
+  type: AccountType;
+  code: string | null;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  is_default: boolean;
+  opening_balance: string;
+  /** Hanya akun kas & bank. */
+  balance?: string;
+  usage_count?: number;
+};
+
+/** Lampiran privat; url berupa signed URL berumur 30 menit. */
+export type PrivateFile = { id: number; file_name: string; mime_type: string; file_size: number; is_image: boolean; url: string };
+
+export type InvoiceStatus = "draft" | "issued" | "partial" | "paid" | "cancelled";
+export type InvoiceDisplayStatus = InvoiceStatus | "overdue";
+export type PaymentMethod = "cash" | "transfer" | "qris" | "other";
+
+export type Payment = {
+  id: number;
+  payment_number: string;
+  invoice_id: number;
+  invoice?: { id: number; invoice_number: string; title: string; customer: { id: number; name: string } | null };
+  payment_date: string;
+  amount: string;
+  method: PaymentMethod;
+  cash_account?: { id: number; name: string };
+  income_account?: { id: number; name: string };
+  reference: string | null;
+  notes: string | null;
+  proof?: PrivateFile | null;
+  created_at: string;
+};
+
+export type Invoice = {
+  id: number;
+  invoice_number: string;
+  title: string;
+  customer_id: number;
+  customer?: Pick<Customer, "id" | "customer_number" | "name" | "company_name" | "phone" | "whatsapp" | "email" | "address">;
+  project_id: number | null;
+  project?: { id: number; project_number: string; name: string; contract_value: string } | null;
+  invoice_date: string;
+  due_date: string | null;
+  status: InvoiceStatus;
+  display_status: InvoiceDisplayStatus;
+  subtotal: string;
+  discount_type: DiscountType;
+  discount_value: string;
+  discount_amount: string;
+  tax_rate: string | null;
+  tax_amount: string;
+  total: string;
+  paid_amount: string;
+  balance: string;
+  notes: string | null;
+  terms: string | null;
+  issued_at: string | null;
+  paid_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  created_at: string;
+  items?: QuotationItem[];
+  payments?: Payment[];
+};
+
+export type Expense = {
+  id: number;
+  expense_number: string;
+  expense_date: string;
+  account_id: number;
+  account?: { id: number; code: string | null; name: string };
+  cash_account_id: number;
+  cash_account?: { id: number; name: string };
+  project_id: number | null;
+  project?: { id: number; project_number: string; name: string } | null;
+  amount: string;
+  description: string;
+  paid_to: string | null;
+  notes: string | null;
+  attachment?: PrivateFile | null;
+  created_at: string;
+};
+
+export type WithSummary<T> = T & { summary: { total_amount: string } };
+
+export type Dashboard = {
+  sales?: { customers: number; open_leads: number; new_this_month: number; quotations_waiting: number; quotations_waiting_value: string };
+  projects?: { upcoming: number; in_progress: number; on_hold: number; completed: number };
+  finance?: {
+    outstanding: { count: number; amount: string };
+    overdue: { count: number; amount: string };
+    cash_accounts: { id: number; name: string; balance: string }[];
+    cash_total: string;
+    cashflow: { month: string; in: string; out: string; net: string }[];
+    top_expenses_this_month: { id: number; name: string; total: string }[];
+    due_soon: { id: number; invoice_number: string; customer: string; due_date: string | null; balance: string; is_overdue: boolean }[];
+  };
+  profitability?: {
+    id: number;
+    project_number: string;
+    name: string;
+    customer: string;
+    status: ProjectStatus;
+    contract_value: string;
+    invoiced: string;
+    paid: string;
+    expenses: string;
+    profit: string;
+    margin: number | null;
+  }[];
+  lead_sources?: { id: number; name: string; leads: number; converted: number; rate: number }[];
 };

@@ -153,6 +153,30 @@ return [
         ],
     ],
 
+    'finance' => [
+        'name' => 'Keuangan',
+        'description' => 'Invoice, pembayaran, pengeluaran, daftar akun, dan laporan kas.',
+        'icon' => 'wallet',
+        'sort_order' => 400,
+        'is_core' => false,
+        'permissions' => [
+            'invoices.view' => 'Lihat invoice',
+            'invoices.create' => 'Buat invoice',
+            'invoices.update' => 'Ubah draf invoice',
+            'invoices.issue' => 'Terbitkan dan batalkan invoice',
+            'invoices.delete' => 'Hapus draf invoice',
+            'payments.view' => 'Lihat pembayaran',
+            'payments.create' => 'Catat pembayaran',
+            'payments.delete' => 'Hapus pembayaran',
+            'expenses.view' => 'Lihat pengeluaran',
+            'expenses.create' => 'Catat pengeluaran',
+            'expenses.update' => 'Ubah pengeluaran',
+            'expenses.delete' => 'Hapus pengeluaran',
+            'accounts.manage' => 'Kelola daftar akun',
+            'reports.view' => 'Lihat laporan keuangan di Beranda',
+        ],
+    ],
+
     'access' => [
         'name' => 'Tim & Hak Akses',
         'description' => 'Atur anggota tim dan menu yang boleh mereka buka.',

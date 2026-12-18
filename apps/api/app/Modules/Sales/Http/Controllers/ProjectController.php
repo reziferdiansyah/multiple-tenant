@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class ProjectController extends Controller
 {
@@ -38,7 +39,18 @@ class ProjectController extends Controller
 
     public function show(Project $project): ProjectResource
     {
-        return new ProjectResource($project->load(['customer', 'quotation']));
+        $project->load(['customer', 'quotation']);
+
+        // Ringkasan keuangan proyek: hanya untuk yang boleh melihat invoice atau pengeluaran.
+        if (Gate::any(['invoices.view', 'expenses.view', 'reports.view'])) {
+            $project->loadSum('expenses as expense_total', 'amount')
+                ->loadSum(['invoices as invoiced_total' => fn ($query) => $query->whereNotIn('status', ['draft', 'cancelled'])], 'total')
+                ->loadSum(['invoices as paid_total' => fn ($query) => $query->whereNotIn('status', ['draft', 'cancelled'])], 'paid_amount')
+                ->loadCount(['invoices', 'expenses']);
+            $project->setAttribute('finance', true);
+        }
+
+        return new ProjectResource($project);
     }
 
     public function store(ProjectRequest $request, DocumentNumberService $numbers): JsonResponse

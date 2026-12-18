@@ -14,9 +14,17 @@ export function useLeadSources(enabled = true) {
   });
 }
 
-export function useCustomers(params: { search?: string; status?: "" | CustomerStatus; leadSourceId?: number | null; page?: number; perPage?: number }, enabled = true) {
+export function useCustomers(
+  params: { search?: string; status?: "" | CustomerStatus; leadSourceId?: number | null; page?: number; perPage?: number },
+  enabled = true,
+) {
   const api = useTenantApi();
-  const query = new URLSearchParams({ search: params.search ?? "", status: params.status ?? "", page: String(params.page ?? 1), per_page: String(params.perPage ?? 20) });
+  const query = new URLSearchParams({
+    search: params.search ?? "",
+    status: params.status ?? "",
+    page: String(params.page ?? 1),
+    per_page: String(params.perPage ?? 20),
+  });
   if (params.leadSourceId) query.set("lead_source_id", String(params.leadSourceId));
   return useQuery({
     queryKey: api.key("customers", query.toString()),
@@ -54,13 +62,23 @@ export function useQuotation(id: number | null) {
   });
 }
 
-export function useProjects(params: { search?: string; status?: "" | ProjectStatus; page?: number }) {
+export function useProjects(
+  params: { search?: string; status?: "" | ProjectStatus; customerId?: number | null; page?: number; perPage?: number },
+  enabled = true,
+) {
   const api = useTenantApi();
-  const query = new URLSearchParams({ search: params.search ?? "", status: params.status ?? "", page: String(params.page ?? 1), per_page: "20" });
+  const query = new URLSearchParams({
+    search: params.search ?? "",
+    status: params.status ?? "",
+    page: String(params.page ?? 1),
+    per_page: String(params.perPage ?? 20),
+  });
+  if (params.customerId) query.set("customer_id", String(params.customerId));
   return useQuery({
     queryKey: api.key("projects", query.toString()),
     queryFn: () => api.fetch<Paginated<Project>>(`/backoffice/projects?${query}`),
     placeholderData: (previous) => previous,
+    enabled,
   });
 }
 
@@ -79,7 +97,9 @@ const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "ID
 export function formatRupiah(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === "") return "—";
   const amount = Number(value);
-  return Number.isInteger(amount) ? rupiah.format(amount) : new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 2 }).format(amount);
+  return Number.isInteger(amount)
+    ? rupiah.format(amount)
+    : new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 2 }).format(amount);
 }
 
 /** "80.00" -> "80", "1.50" -> "1,5". */
