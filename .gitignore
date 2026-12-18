@@ -1,0 +1,11 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Env (setiap app punya .gitignore sendiri; ini pengaman tambahan)
+.env
+.env.local
+!.env.example
