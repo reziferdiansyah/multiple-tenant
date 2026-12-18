@@ -1,13 +1,19 @@
-import { ApiStatus } from "./api-status";
+"use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { FullPageSpinner } from "@/components/ui/feedback";
+import { useSession } from "@/lib/session";
+
+/** Arahkan ke halaman yang tepat sesuai status login. */
 export default function Home() {
-  return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-4 p-8">
-      <h1 className="text-2xl font-semibold">Central Platform Backoffice</h1>
-      <p className="text-sm text-neutral-600">
-        Setup M0. Login, pemilih tenant, dan sidebar dinamis dikerjakan di M1.
-      </p>
-      <ApiStatus />
-    </main>
-  );
+  const { status } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === "guest") router.replace("/login");
+    if (status === "authenticated") router.replace("/dashboard");
+  }, [status, router]);
+
+  return <FullPageSpinner />;
 }

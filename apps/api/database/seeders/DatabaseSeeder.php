@@ -2,24 +2,36 @@
 
 namespace Database\Seeders;
 
+use App\Core\Access\ModuleRegistry;
+use App\Models\Tenant;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Modules\Admin\Actions\CreateTenant;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
-    public function run(): void
+    public function run(ModuleRegistry $registry, CreateTenant $createTenant): void
     {
-        // User::factory(10)->create();
+        $registry->sync();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        if (! app()->environment('local')) {
+            return;
+        }
+
+        // Data pengembangan lokal. Password: "password".
+        $admin = User::firstOrCreate(['email' => 'admin@central.test'], [
+            'name' => 'Super Admin',
+            'password' => 'password',
         ]);
+        $admin->forceFill(['is_super_admin' => true])->save();
+
+        if (! Tenant::where('slug', 'emod-bor')->exists()) {
+            $createTenant->handle([
+                'name' => 'Emod Bor',
+                'slug' => 'emod-bor',
+                'business_type' => 'Jasa sumur bor',
+                'owner' => ['name' => 'Owner Emod Bor', 'email' => 'owner@emodbor.test', 'password' => 'password'],
+            ]);
+        }
     }
 }

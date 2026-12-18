@@ -1,50 +1,89 @@
 <?php
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Core\Tenancy\TenantContext;
+use App\Enums\MembershipStatus;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\TenantUser;
+use App\Models\User;
+use App\Modules\Admin\Actions\CreateTenant;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/*
-|--------------------------------------------------------------------------
-| Test Case
-|--------------------------------------------------------------------------
-|
-| The closure you provide to your test functions is always bound to a specific PHPUnit test
-| case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
-| need to change it using the "pest()" function to bind different classes or traits.
-|
-*/
-
-pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
-    ->in('Feature');
+pest()->extend(TestCase::class)->in('Feature');
 
 /*
 |--------------------------------------------------------------------------
-| Expectations
+| Helpers
 |--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
 */
 
-expect()->extend('toBeOne', function () {
-    return $this->toBe(1);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-
-function something()
+/**
+ * Tenant lengkap (modul inti, role bawaan, owner) melalui CreateTenant.
+ *
+ * @param  list<string>  $modules
+ */
+function createTenant(string $name = 'Tenant', array $modules = []): Tenant
 {
-    // ..
+    return app(CreateTenant::class)->handle([
+        'name' => $name,
+        'slug' => Str::slug($name).'-'.Str::lower(Str::random(5)),
+        'modules' => $modules,
+        'owner' => [
+            'name' => "Owner {$name}",
+            'email' => Str::lower(Str::random(8)).'@owner.test',
+            'password' => 'password',
+        ],
+    ]);
+}
+
+function ownerOf(Tenant $tenant): User
+{
+    return TenantUser::query()
+        ->where('tenant_id', $tenant->id)
+        ->whereHas('roles', fn ($query) => $query->where('roles.slug', Role::OWNER))
+        ->firstOrFail()
+        ->user()
+        ->firstOrFail();
+}
+
+function roleOf(Tenant $tenant, string $slug): Role
+{
+    return app(TenantContext::class)->run($tenant, fn () => Role::where('slug', $slug)->firstOrFail());
+}
+
+function addMember(Tenant $tenant, string $roleSlug = 'staff', ?User $user = null): User
+{
+    $user ??= User::factory()->create();
+
+    $membership = TenantUser::create([
+        'tenant_id' => $tenant->id,
+        'user_id' => $user->id,
+        'status' => MembershipStatus::Active,
+        'joined_at' => now(),
+    ]);
+    $membership->roles()->attach(roleOf($tenant, $roleSlug)->id);
+
+    return $user;
+}
+
+function membershipOf(Tenant $tenant, User $user): TenantUser
+{
+    return TenantUser::where('tenant_id', $tenant->id)->where('user_id', $user->id)->firstOrFail();
+}
+
+/**
+ * Request Backoffice sebagai $user dengan tenant aktif $tenant.
+ */
+function actingInTenant(User $user, Tenant $tenant): TestCase
+{
+    return test()->actingAs($user)->withHeader('X-Tenant-Id', (string) $tenant->id);
+}
+
+/**
+ * Request dari origin Backoffice (Sanctum memulai session: login/logout).
+ */
+function fromBackoffice(): TestCase
+{
+    return test()->withHeader('Referer', 'http://localhost:3000/');
 }

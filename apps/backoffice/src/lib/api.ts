@@ -4,40 +4,72 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
-    public errors?: Record<string, string[]>,
+    public errors: Record<string, string[]> = {},
   ) {
     super(message);
   }
+
+  /** Pesan error pertama untuk field tertentu (validasi 422). */
+  field(name: string): string | undefined {
+    return this.errors[name]?.[0];
+  }
 }
 
-type ApiOptions = RequestInit & {
-  /** Tenant aktif; dikirim sebagai X-Tenant-Id dan divalidasi oleh API (M1). */
-  tenantId?: number | string;
+type ApiOptions = Omit<RequestInit, "body"> & {
+  body?: unknown;
+  /** Tenant aktif; dikirim sebagai X-Tenant-Id dan divalidasi oleh API. */
+  tenantId?: number | null;
 };
+
+function readCookie(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const match = document.cookie.split("; ").find((row) => row.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.split("=")[1]) : undefined;
+}
+
+/** Sanctum SPA: ambil cookie XSRF-TOKEN sebelum request yang mengubah data. */
+async function ensureCsrfCookie(): Promise<void> {
+  if (readCookie("XSRF-TOKEN")) return;
+  await fetch(`${API_URL}/sanctum/csrf-cookie`, { credentials: "include" });
+}
 
 /**
  * Fetch wrapper untuk Backoffice API (/api/v1/...).
- * Mengirim cookie Sanctum (credentials: include) dan header tenant aktif.
+ * Mengirim cookie session Sanctum, X-XSRF-TOKEN, dan header tenant aktif.
  */
 export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
-  const { tenantId, headers, ...init } = options;
+  const { tenantId, headers, body, method = "GET", ...init } = options;
+
+  if (method !== "GET" && method !== "HEAD") {
+    await ensureCsrfCookie();
+  }
+
+  const xsrf = readCookie("XSRF-TOKEN");
 
   const response = await fetch(`${API_URL}/api/v1${path}`, {
     ...init,
+    method,
     credentials: "include",
+    body: body === undefined ? undefined : JSON.stringify(body),
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
       "X-Requested-With": "XMLHttpRequest",
-      ...(tenantId !== undefined ? { "X-Tenant-Id": String(tenantId) } : {}),
+      ...(xsrf ? { "X-XSRF-TOKEN": xsrf } : {}),
+      ...(tenantId ? { "X-Tenant-Id": String(tenantId) } : {}),
       ...headers,
     },
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new ApiError(response.status, body.message ?? response.statusText, body.errors);
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, data.message ?? response.statusText, data.errors ?? {});
   }
 
   return response.status === 204 ? (undefined as T) : response.json();
 }
+
+export type Paginated<T> = {
+  data: T[];
+  meta: { current_page: number; last_page: number; per_page: number; total: number };
+};

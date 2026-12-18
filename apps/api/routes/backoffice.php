@@ -1,0 +1,68 @@
+<?php
+
+use App\Core\Auth\AuthController;
+use App\Core\Auth\ContextController;
+use App\Modules\Access\Http\Controllers\MemberController;
+use App\Modules\Access\Http\Controllers\PermissionController;
+use App\Modules\Access\Http\Controllers\RoleController;
+use App\Modules\Admin\Http\Controllers\TenantApiKeyController;
+use App\Modules\Admin\Http\Controllers\TenantController;
+use App\Modules\Admin\Http\Controllers\TenantDomainController;
+use App\Modules\Admin\Http\Controllers\TenantModuleController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Backoffice API — /api/v1/backoffice
+|--------------------------------------------------------------------------
+*/
+
+Route::post('auth/login', [AuthController::class, 'login'])
+    ->middleware('throttle:login')
+    ->name('auth.login');
+
+Route::middleware(['auth:sanctum', 'user.active', 'throttle:backoffice'])->group(function () {
+    Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    Route::get('me', [AuthController::class, 'me'])->name('me');
+
+    /*
+    | Super Admin — kelola platform (tanpa tenant context).
+    */
+    Route::middleware('super-admin')->prefix('admin')->name('admin.')->scopeBindings()->group(function () {
+        Route::apiResource('tenants', TenantController::class)->except('destroy');
+
+        Route::get('tenants/{tenant}/domains', [TenantDomainController::class, 'index'])->name('tenants.domains.index');
+        Route::post('tenants/{tenant}/domains', [TenantDomainController::class, 'store'])->name('tenants.domains.store');
+        Route::post('tenants/{tenant}/domains/{domain}/primary', [TenantDomainController::class, 'makePrimary'])->name('tenants.domains.primary');
+        Route::delete('tenants/{tenant}/domains/{domain}', [TenantDomainController::class, 'destroy'])->name('tenants.domains.destroy');
+
+        Route::get('tenants/{tenant}/modules', [TenantModuleController::class, 'index'])->name('tenants.modules.index');
+        Route::put('tenants/{tenant}/modules', [TenantModuleController::class, 'update'])->name('tenants.modules.update');
+
+        Route::get('tenants/{tenant}/api-keys', [TenantApiKeyController::class, 'index'])->name('tenants.api-keys.index');
+        Route::post('tenants/{tenant}/api-keys', [TenantApiKeyController::class, 'store'])->name('tenants.api-keys.store');
+        Route::delete('tenants/{tenant}/api-keys/{apiKey}', [TenantApiKeyController::class, 'destroy'])->name('tenants.api-keys.destroy');
+    });
+
+    /*
+    | Tenant — membutuhkan header X-Tenant-Id (keanggotaan aktif divalidasi).
+    | Ability `<resource>.<action>` dicek lewat Gate (modul aktif + permission).
+    */
+    Route::middleware('tenant')->group(function () {
+        Route::get('context', ContextController::class)->name('context');
+
+        Route::get('permissions', PermissionController::class)->middleware('can:roles.view')->name('permissions.index');
+
+        Route::get('members', [MemberController::class, 'index'])->middleware('can:users.view')->name('members.index');
+        Route::post('members', [MemberController::class, 'store'])->middleware('can:users.create')->name('members.store');
+        Route::get('members/{member}', [MemberController::class, 'show'])->middleware('can:users.view')->whereNumber('member')->name('members.show');
+        Route::patch('members/{member}', [MemberController::class, 'update'])->middleware('can:users.update')->whereNumber('member')->name('members.update');
+        Route::delete('members/{member}', [MemberController::class, 'destroy'])->middleware('can:users.delete')->whereNumber('member')->name('members.destroy');
+
+        Route::get('roles', [RoleController::class, 'index'])->middleware('can:roles.view')->name('roles.index');
+        Route::post('roles', [RoleController::class, 'store'])->middleware('can:roles.create')->name('roles.store');
+        Route::get('roles/{role}', [RoleController::class, 'show'])->middleware('can:roles.view')->name('roles.show');
+        Route::patch('roles/{role}', [RoleController::class, 'update'])->middleware('can:roles.update')->name('roles.update');
+        Route::delete('roles/{role}', [RoleController::class, 'destroy'])->middleware('can:roles.delete')->name('roles.destroy');
+    });
+});

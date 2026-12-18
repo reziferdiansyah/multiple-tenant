@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +32,16 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->forceFill(['is_super_admin' => true])->save());
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(['status' => UserStatus::Inactive]);
     }
 
     /**
