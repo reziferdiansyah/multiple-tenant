@@ -77,6 +77,22 @@ const websiteGroup: NavGroup = {
       permission: "services.view",
     },
     {
+      label: "Portofolio",
+      description: "Hasil kerja beserta galeri foto, dikelompokkan per kategori.",
+      href: "/website/portfolio",
+      icon: "grid",
+      module: "portfolio",
+      permission: "portfolio.view",
+    },
+    {
+      label: "Artikel",
+      description: "Tulis tips dan berita usaha, lalu tayangkan sekarang atau terjadwal.",
+      href: "/website/articles",
+      icon: "fileText",
+      module: "articles",
+      permission: "articles.view",
+    },
+    {
       label: "SEO",
       description: "Atur judul dan deskripsi website di Google dan saat dibagikan.",
       href: "/website/seo",
@@ -116,4 +132,20 @@ export function visibleTenantNavigation(can: (p: string) => boolean, hasModule: 
       items: group.items.filter((item) => (!item.module || hasModule(item.module)) && (!item.permission || can(item.permission))),
     }))
     .filter((group) => group.items.length > 0);
+}
+
+/**
+ * Halaman tujuan setelah pindah usaha: tetap di halaman yang sama agar hanya datanya
+ * yang berganti. Halaman detail/form (misalnya /website/services/12) milik usaha lama,
+ * jadi kembali ke daftarnya. Halaman Kelola Platform tidak bergantung usaha.
+ */
+export function pathAfterTenantSwitch(pathname: string): string {
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return pathname;
+
+  const hrefs = tenantNavigation.flatMap((group) => group.items.map((item) => item.href));
+  const match = hrefs
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
+
+  return match ?? "/dashboard";
 }

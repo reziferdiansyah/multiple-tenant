@@ -68,6 +68,35 @@ return [
         ],
     ],
 
+    'portfolio' => [
+        'name' => 'Portofolio',
+        'description' => 'Hasil kerja beserta galeri foto dan kategori.',
+        'icon' => 'grid',
+        'sort_order' => 120,
+        'is_core' => false,
+        'permissions' => [
+            'portfolio.view' => 'Lihat portofolio',
+            'portfolio.create' => 'Tambah portofolio',
+            'portfolio.update' => 'Ubah portofolio dan kategori',
+            'portfolio.delete' => 'Hapus portofolio',
+        ],
+    ],
+
+    'articles' => [
+        'name' => 'Artikel',
+        'description' => 'Blog dan berita usaha dengan kategori, tag, dan jadwal tayang.',
+        'icon' => 'file',
+        'sort_order' => 130,
+        'is_core' => false,
+        'permissions' => [
+            'articles.view' => 'Lihat artikel',
+            'articles.create' => 'Tulis artikel',
+            'articles.update' => 'Ubah artikel, kategori, dan tag',
+            'articles.publish' => 'Tayangkan artikel',
+            'articles.delete' => 'Hapus artikel',
+        ],
+    ],
+
     'seo' => [
         'name' => 'SEO',
         'description' => 'Judul, deskripsi, dan tampilan website di Google dan media sosial.',

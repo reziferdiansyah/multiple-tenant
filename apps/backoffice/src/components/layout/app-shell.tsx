@@ -7,7 +7,7 @@ import { cn } from "@/components/ui/cn";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { useDismiss } from "@/components/ui/use-dismiss";
-import { adminNavigation, visibleTenantNavigation, type NavGroup } from "@/lib/navigation";
+import { adminNavigation, pathAfterTenantSwitch, visibleTenantNavigation, type NavGroup } from "@/lib/navigation";
 import { initialsOf } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
@@ -145,6 +145,8 @@ const boxed =
 function TenantSwitcher() {
   const { me, tenantId, context, selectTenant } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
@@ -182,10 +184,15 @@ function TenantSwitcher() {
   const q = query.trim().toLowerCase();
   const results = q ? me.tenants.filter((t) => t.name.toLowerCase().includes(q) || t.slug.includes(q)) : me.tenants;
 
+  /** Pindah usaha tanpa meninggalkan halaman: data halaman dimuat ulang untuk usaha baru. */
   function choose(id: number) {
     close();
-    if (id !== tenantId) selectTenant(id);
-    router.push("/dashboard");
+    if (id === tenantId) return;
+    selectTenant(id);
+    const target = pathAfterTenantSwitch(pathname);
+    if (target !== pathname) router.replace(target);
+    const next = me?.tenants.find((t) => t.id === id);
+    if (next) toast.info(`Sekarang membuka ${next.name}`);
   }
 
   const triggerInner = (

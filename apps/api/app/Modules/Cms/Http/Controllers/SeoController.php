@@ -3,6 +3,7 @@
 namespace App\Modules\Cms\Http\Controllers;
 
 use App\Core\Seo\SeoRules;
+use App\Core\Seo\SitemapBuilder;
 use App\Http\Controllers\Controller;
 use App\Models\SeoMetadata;
 use App\Models\SeoSetting;
@@ -31,6 +32,14 @@ class SeoController extends Controller
         $settings->fill($data)->save();
 
         return $this->settings();
+    }
+
+    /**
+     * Daftar URL yang akan dikirim ke Google (pratinjau sitemap di Backoffice).
+     */
+    public function sitemap(SitemapBuilder $sitemap): JsonResponse
+    {
+        return response()->json(['data' => $sitemap->entries()]);
     }
 
     public function pages(): JsonResponse

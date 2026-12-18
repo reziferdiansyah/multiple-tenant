@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Paginated } from "@/lib/api";
 import { useTenantApi } from "@/lib/session";
-import type { CompanyProfile, Media, SeoMetadata, SeoPage, SeoSettings, Service } from "@/lib/types";
+import type { Article, ArticleDisplayStatus, Category, CompanyProfile, Media, Portfolio, SeoMetadata, SeoPage, SeoSettings, Service, SitemapEntry } from "@/lib/types";
 
 export function useMediaLibrary(search: string, type: "" | "image" | "document" = "") {
   const api = useTenantApi();
@@ -64,6 +64,70 @@ export function useSeoPage(key: string | null) {
     queryFn: async () =>
       (await api.fetch<{ data: { key: string; name: string; path: string; seo: SeoMetadata | null } }>(`/backoffice/seo/pages/${key}`)).data,
     enabled: key !== null,
+  });
+}
+
+export type CategoryKind = "portfolio-categories" | "article-categories";
+
+export function useCategories(kind: CategoryKind) {
+  const api = useTenantApi();
+  return useQuery({
+    queryKey: api.key(kind),
+    queryFn: async () => (await api.fetch<{ data: Category[] }>(`/backoffice/${kind}`)).data,
+  });
+}
+
+export function usePortfolios(search = "", categoryId: number | null = null) {
+  const api = useTenantApi();
+  const params = new URLSearchParams({ search, category_id: categoryId ? String(categoryId) : "" });
+  return useQuery({
+    queryKey: api.key("portfolios", search, categoryId),
+    queryFn: async () => (await api.fetch<{ data: Portfolio[] }>(`/backoffice/portfolios?${params}`)).data,
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function usePortfolio(id: number | null) {
+  const api = useTenantApi();
+  return useQuery({
+    queryKey: api.key("portfolios", "detail", id),
+    queryFn: async () => (await api.fetch<{ data: Portfolio }>(`/backoffice/portfolios/${id}`)).data,
+    enabled: id !== null,
+  });
+}
+
+export function useArticles(search: string, status: "" | ArticleDisplayStatus, page: number) {
+  const api = useTenantApi();
+  const params = new URLSearchParams({ search, status, page: String(page), per_page: "20" });
+  return useQuery({
+    queryKey: api.key("articles", search, status, page),
+    queryFn: () => api.fetch<Paginated<Article>>(`/backoffice/articles?${params}`),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useArticle(id: number | null) {
+  const api = useTenantApi();
+  return useQuery({
+    queryKey: api.key("articles", "detail", id),
+    queryFn: async () => (await api.fetch<{ data: Article }>(`/backoffice/articles/${id}`)).data,
+    enabled: id !== null,
+  });
+}
+
+export function useArticleTags() {
+  const api = useTenantApi();
+  return useQuery({
+    queryKey: api.key("article-tags"),
+    queryFn: async () => (await api.fetch<{ data: { name: string; count: number }[] }>("/backoffice/article-tags")).data,
+  });
+}
+
+export function useSitemap() {
+  const api = useTenantApi();
+  return useQuery({
+    queryKey: api.key("seo", "sitemap"),
+    queryFn: async () => (await api.fetch<{ data: SitemapEntry[] }>("/backoffice/seo/sitemap")).data,
   });
 }
 

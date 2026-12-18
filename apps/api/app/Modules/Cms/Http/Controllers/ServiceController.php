@@ -2,6 +2,7 @@
 
 namespace App\Modules\Cms\Http\Controllers;
 
+use App\Core\Content\UniqueSlug;
 use App\Core\Tenancy\TenantContext;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
@@ -12,7 +13,6 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -104,15 +104,6 @@ class ServiceController extends Controller
 
     private function uniqueSlug(string $name, ?int $ignoreId = null): string
     {
-        $base = Str::slug($name) ?: 'layanan';
-        $slug = $base;
-        $i = 2;
-
-        while (Service::withTrashed()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
-            $slug = "{$base}-{$i}";
-            $i++;
-        }
-
-        return $slug;
+        return UniqueSlug::make(Service::withTrashed(), $name, 'layanan', $ignoreId);
     }
 }

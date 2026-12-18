@@ -7,13 +7,14 @@ import { Dialog } from "@/components/ui/dialog";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
+import { IconButton } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
 import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import type { Media } from "@/lib/types";
+import type { GalleryItem, Media } from "@/lib/types";
 import { ACCEPTED_UPLOADS, useMediaLibrary } from "./api";
 
 /** Upload satu atau beberapa file ke pustaka media; pesan error per file dirangkum. */
@@ -98,21 +99,76 @@ export function MediaThumb({ media, className }: { media: Media; className?: str
   return <img src={media.url} alt={media.alt_text ?? ""} loading="lazy" className={cn("bg-panel object-cover", className)} />;
 }
 
-/** Dialog memilih gambar dari pustaka media, bisa sekalian upload baru. */
-export function MediaPickerDialog({ open, onClose, onSelect }: { open: boolean; onClose: () => void; onSelect: (media: Media) => void }) {
+/**
+ * Dialog memilih gambar dari pustaka media, bisa sekalian upload baru.
+ * Mode multiple: klik untuk menandai beberapa gambar, lalu Tambahkan.
+ */
+export function MediaPickerDialog({
+  open,
+  onClose,
+  onSelect,
+  multiple = false,
+  onSelectMany,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSelect?: (media: Media) => void;
+  multiple?: boolean;
+  onSelectMany?: (media: Media[]) => void;
+}) {
   const [search, setSearch] = useState("");
+  const [picked, setPicked] = useState<Media[]>([]);
   const library = useMediaLibrary(search, "image");
   const { can } = useSession();
 
-  function choose(media: Media) {
-    onSelect(media);
+  function close() {
+    setPicked([]);
     onClose();
   }
 
+  function choose(media: Media) {
+    if (multiple) {
+      setPicked((list) => (list.some((m) => m.id === media.id) ? list.filter((m) => m.id !== media.id) : [...list, media]));
+      return;
+    }
+    onSelect?.(media);
+    close();
+  }
+
+  function onUploaded(media: Media[]) {
+    const images = media.filter((m) => m.is_image);
+    if (multiple) setPicked((list) => [...list, ...images]);
+    else if (images[0]) choose(images[0]);
+  }
+
   return (
-    <Dialog open={open} onClose={onClose} title="Pilih gambar" description="Klik gambar untuk memakainya." size="xl">
+    <Dialog
+      open={open}
+      onClose={close}
+      title={multiple ? "Pilih foto" : "Pilih gambar"}
+      description={multiple ? "Klik foto untuk menandai, bisa lebih dari satu." : "Klik gambar untuk memakainya."}
+      size="xl"
+      footer={
+        multiple && (
+          <>
+            <Button variant="ghost" onClick={close}>
+              Batal
+            </Button>
+            <Button
+              disabled={picked.length === 0}
+              onClick={() => {
+                onSelectMany?.(picked);
+                close();
+              }}
+            >
+              {picked.length ? `Tambahkan ${picked.length} foto` : "Tambahkan"}
+            </Button>
+          </>
+        )
+      }
+    >
       <div className="space-y-4">
-        {can("media.upload") && <UploadDropzone compact onUploaded={(media) => media[0]?.is_image && choose(media[0])} />}
+        {can("media.upload") && <UploadDropzone compact onUploaded={onUploaded} />}
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-faint" />
           <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama file atau teks alternatif" className="pl-9" aria-label="Cari gambar" />
@@ -129,18 +185,30 @@ export function MediaPickerDialog({ open, onClose, onSelect }: { open: boolean; 
           <EmptyState title={search ? "Gambar tidak ditemukan" : "Belum ada gambar"} description={search ? "Coba kata kunci lain." : "Upload gambar pertama di atas."} />
         ) : (
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-            {library.data.data.map((media) => (
-              <li key={media.id}>
-                <button
-                  type="button"
-                  onClick={() => choose(media)}
-                  className="group block w-full cursor-pointer overflow-hidden rounded-[var(--radius-control)] border border-line text-left transition-colors hover:border-brand-500 focus-visible:border-brand-500"
-                >
-                  <MediaThumb media={media} className="aspect-square w-full transition-transform duration-200 group-hover:scale-[1.03]" />
-                  <span className="block truncate border-t border-line px-2 py-1.5 text-xs text-ink-muted">{media.file_name}</span>
-                </button>
-              </li>
-            ))}
+            {library.data.data.map((media) => {
+              const order = picked.findIndex((m) => m.id === media.id);
+              return (
+                <li key={media.id}>
+                  <button
+                    type="button"
+                    onClick={() => choose(media)}
+                    aria-pressed={multiple ? order >= 0 : undefined}
+                    className={cn(
+                      "group relative block w-full cursor-pointer overflow-hidden rounded-[var(--radius-control)] border text-left transition-colors hover:border-brand-500 focus-visible:border-brand-500",
+                      order >= 0 ? "border-brand-500 ring-2 ring-brand-100" : "border-line",
+                    )}
+                  >
+                    <MediaThumb media={media} className="aspect-square w-full transition-transform duration-200 group-hover:scale-[1.03]" />
+                    {order >= 0 && (
+                      <span className="absolute top-1.5 right-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white tabular-nums">
+                        {order + 1}
+                      </span>
+                    )}
+                    <span className="block truncate border-t border-line px-2 py-1.5 text-xs text-ink-muted">{media.file_name}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
@@ -199,6 +267,97 @@ export function MediaField({
       </div>
       {error ? <p className="text-xs text-danger-600">{error}</p> : hint ? <p className="text-xs text-ink-muted">{hint}</p> : null}
       <MediaPickerDialog open={picking} onClose={() => setPicking(false)} onSelect={onChange} />
+    </div>
+  );
+}
+
+/** Galeri foto: tambah banyak sekaligus, keterangan per foto, ubah urutan, hapus. */
+export function GalleryField({
+  items,
+  onChange,
+  max = 50,
+  error,
+  disabled,
+}: {
+  items: GalleryItem[];
+  onChange: (items: GalleryItem[]) => void;
+  max?: number;
+  error?: string;
+  disabled?: boolean;
+}) {
+  const [picking, setPicking] = useState(false);
+
+  function move(index: number, to: number) {
+    if (to < 0 || to >= items.length) return;
+    const next = [...items];
+    const [item] = next.splice(index, 1);
+    next.splice(to, 0, item);
+    onChange(next);
+  }
+
+  function add(media: Media[]) {
+    const existing = new Set(items.map((i) => i.media.id));
+    const fresh = media.filter((m) => !existing.has(m.id)).map((m) => ({ media: m, caption: null }));
+    onChange([...items, ...fresh].slice(0, max));
+  }
+
+  return (
+    <div className="space-y-3">
+      {items.length === 0 ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setPicking(true)}
+          className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-card)] border border-dashed border-line-strong bg-canvas px-6 py-8 text-center transition-colors hover:border-brand-500 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink-muted">
+            <Icon name="image" className="h-4 w-4" />
+          </span>
+          <span className="text-sm font-medium text-ink">Tambah foto galeri</span>
+          <span className="text-xs text-ink-muted">Foto sebelum, proses, dan sesudah pekerjaan. Maksimal {max} foto.</span>
+        </button>
+      ) : (
+        <>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            {items.map((item, index) => (
+              <li key={item.media.id} className="overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface">
+                <div className="relative">
+                  <MediaThumb media={item.media} className="aspect-[4/3] w-full" />
+                  <span className="absolute top-1.5 left-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-medium text-white tabular-nums">{index + 1}</span>
+                </div>
+                <div className="space-y-2 p-2">
+                  <Input
+                    aria-label={`Keterangan foto ${index + 1}`}
+                    placeholder="Keterangan (opsional)"
+                    maxLength={255}
+                    value={item.caption ?? ""}
+                    disabled={disabled}
+                    onChange={(e) => onChange(items.map((it, i) => (i === index ? { ...it, caption: e.target.value } : it)))}
+                    className="h-8 text-xs max-sm:h-9"
+                  />
+                  {!disabled && (
+                    <div className="flex items-center justify-between">
+                      <div className="flex">
+                        <IconButton icon="arrowLeftSmall" label="Geser ke kiri" disabled={index === 0} onClick={() => move(index, index - 1)} />
+                        <IconButton icon="chevronRight" label="Geser ke kanan" disabled={index === items.length - 1} onClick={() => move(index, index + 1)} />
+                      </div>
+                      <IconButton icon="trash" tone="danger" label="Keluarkan dari galeri" onClick={() => onChange(items.filter((_, i) => i !== index))} />
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {!disabled && items.length < max && (
+            <Button type="button" variant="secondary" size="sm" onClick={() => setPicking(true)}>
+              <Icon name="plus" />
+              Tambah foto
+            </Button>
+          )}
+        </>
+      )}
+      {error && <p className="text-xs text-danger-600">{error}</p>}
+      <MediaPickerDialog open={picking} onClose={() => setPicking(false)} multiple onSelectMany={add} />
     </div>
   );
 }

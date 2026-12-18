@@ -167,3 +167,53 @@ export type SeoSettings = {
 };
 
 export type SeoPage = { key: string; name: string; path: string; is_customized: boolean; meta_title: string | null };
+
+export type Category = { id: number; name: string; slug: string; sort_order: number; items_count?: number };
+
+export type GalleryItem = { media: Media; caption: string | null };
+
+export type Portfolio = {
+  id: number;
+  title: string;
+  slug: string;
+  category_id: number | null;
+  category?: { id: number; name: string } | null;
+  summary: string | null;
+  description: string | null;
+  client_name: string | null;
+  location: string | null;
+  completed_at: string | null;
+  cover_media_id: number | null;
+  cover?: Media | null;
+  gallery?: GalleryItem[];
+  gallery_count?: number;
+  is_featured: boolean;
+  status: PublishStatus;
+  sort_order: number;
+  seo?: SeoMetadata | null;
+  updated_at: string;
+};
+
+export type ArticleDisplayStatus = "draft" | "scheduled" | "published";
+
+export type Article = {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content?: string | null;
+  category_id: number | null;
+  category?: { id: number; name: string } | null;
+  tags?: string[];
+  cover_media_id: number | null;
+  cover?: Media | null;
+  status: PublishStatus;
+  display_status: ArticleDisplayStatus;
+  published_at: string | null;
+  reading_minutes: number;
+  author?: { id: number; name: string } | null;
+  seo?: SeoMetadata | null;
+  updated_at: string;
+};
+
+export type SitemapEntry = { path: string; loc: string | null; lastmod: string | null; type: "page" | "service" | "portfolio" | "article" };

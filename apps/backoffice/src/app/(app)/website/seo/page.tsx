@@ -11,17 +11,18 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Skeleton, TableSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
-import { useSeoPage, useSeoPages, useSeoSettings } from "@/features/website/api";
+import { useSeoPage, useSeoPages, useSeoSettings, useSitemap } from "@/features/website/api";
 import { MediaField } from "@/features/website/media";
 import { DESCRIPTION_LIMIT, GooglePreview, ROBOTS_OPTIONS, type SeoForm, SeoFields, seoFormFrom, seoPayload } from "@/features/website/seo-fields";
 import { ApiError } from "@/lib/api";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, formatDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import type { Media, SeoPage, SeoSettings } from "@/lib/types";
+import type { Media, SeoPage, SeoSettings, SitemapEntry } from "@/lib/types";
 
 const tabs = [
   { key: "general", label: "Pengaturan umum" },
   { key: "pages", label: "Per halaman" },
+  { key: "sitemap", label: "Sitemap" },
 ] as const;
 
 export default function SeoPage() {
@@ -57,7 +58,7 @@ function Seo() {
         ))}
       </div>
 
-      {tab === "general" ? <GeneralLoader /> : <PagesList />}
+      {tab === "general" ? <GeneralLoader /> : tab === "pages" ? <PagesList /> : <Sitemap />}
     </>
   );
 }
@@ -358,5 +359,53 @@ function PageSeoEditor({ page, initial, settings, onClose }: { page: SeoPage; in
         )}
       </div>
     </form>
+  );
+}
+
+const SITEMAP_TYPES: Record<SitemapEntry["type"], string> = {
+  page: "Halaman",
+  service: "Layanan",
+  portfolio: "Portofolio",
+  article: "Artikel",
+};
+
+/** Daftar alamat yang dikirim ke Google; diperbarui otomatis setiap konten tayang atau disembunyikan. */
+function Sitemap() {
+  const sitemap = useSitemap();
+  const settings = useSeoSettings();
+  const base = settings.data?.canonical_base_url?.replace(/\/$/, "");
+
+  return (
+    <Card>
+      <CardHeader
+        title="Halaman yang dikirim ke Google"
+        description="Diperbarui otomatis. Konten Draf, Terjadwal, dan halaman yang disembunyikan dari Google tidak masuk."
+        actions={sitemap.data && <Badge>{sitemap.data.length} alamat</Badge>}
+      />
+      {!base && (
+        <div className="border-b border-line px-5 py-4">
+          <Alert tone="info">Isi Alamat website di tab Pengaturan umum agar sitemap bisa dibaca Google di {"<alamat website>"}/sitemap.xml.</Alert>
+        </div>
+      )}
+      {sitemap.isPending ? (
+        <TableSkeleton cols={3} />
+      ) : sitemap.isError ? (
+        <div className="p-4">
+          <Alert tone="danger">{errorMessage(sitemap.error)}</Alert>
+        </div>
+      ) : (
+        <ul className="divide-y divide-line">
+          {sitemap.data.map((entry) => (
+            <li key={entry.path} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+              <span className="w-24 shrink-0 text-xs text-ink-faint">{SITEMAP_TYPES[entry.type]}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-ink" title={entry.loc ?? entry.path}>
+                {entry.loc ?? entry.path}
+              </span>
+              <span className="hidden shrink-0 text-xs text-ink-faint tabular-nums sm:block">{entry.lastmod ? formatDate(entry.lastmod) : ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

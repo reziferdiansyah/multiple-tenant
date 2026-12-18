@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Core\Access\AccessResolver;
 use App\Core\Seo\SeoResolver;
 use App\Core\Tenancy\TenantContext;
+use App\Models\Article;
+use App\Models\Portfolio;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
         // Nama stabil untuk seoable_type (tidak bergantung pada nama class).
         Relation::morphMap([
             'service' => Service::class,
+            'portfolio' => Portfolio::class,
+            'article' => Article::class,
         ]);
 
         Model::preventLazyLoading(! $this->app->isProduction());

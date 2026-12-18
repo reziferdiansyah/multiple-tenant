@@ -9,8 +9,12 @@ use App\Modules\Admin\Http\Controllers\TenantApiKeyController;
 use App\Modules\Admin\Http\Controllers\TenantController;
 use App\Modules\Admin\Http\Controllers\TenantDomainController;
 use App\Modules\Admin\Http\Controllers\TenantModuleController;
+use App\Modules\Cms\Http\Controllers\ArticleCategoryController;
+use App\Modules\Cms\Http\Controllers\ArticleController;
 use App\Modules\Cms\Http\Controllers\CompanyProfileController;
 use App\Modules\Cms\Http\Controllers\MediaController;
+use App\Modules\Cms\Http\Controllers\PortfolioCategoryController;
+use App\Modules\Cms\Http\Controllers\PortfolioController;
 use App\Modules\Cms\Http\Controllers\SeoController;
 use App\Modules\Cms\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
@@ -85,6 +89,31 @@ Route::middleware(['auth:sanctum', 'user.active', 'throttle:backoffice'])->group
         Route::patch('services/{service}', [ServiceController::class, 'update'])->middleware('can:services.update')->name('services.update');
         Route::delete('services/{service}', [ServiceController::class, 'destroy'])->middleware('can:services.delete')->name('services.destroy');
 
+        Route::get('portfolio-categories', [PortfolioCategoryController::class, 'index'])->middleware('can:portfolio.view')->name('portfolio-categories.index');
+        Route::post('portfolio-categories', [PortfolioCategoryController::class, 'store'])->middleware('can:portfolio.update')->name('portfolio-categories.store');
+        Route::patch('portfolio-categories/{category}', [PortfolioCategoryController::class, 'update'])->middleware('can:portfolio.update')->whereNumber('category')->name('portfolio-categories.update');
+        Route::delete('portfolio-categories/{category}', [PortfolioCategoryController::class, 'destroy'])->middleware('can:portfolio.update')->whereNumber('category')->name('portfolio-categories.destroy');
+
+        Route::post('portfolios/reorder', [PortfolioController::class, 'reorder'])->middleware('can:portfolio.update')->name('portfolios.reorder');
+        Route::get('portfolios', [PortfolioController::class, 'index'])->middleware('can:portfolio.view')->name('portfolios.index');
+        Route::post('portfolios', [PortfolioController::class, 'store'])->middleware('can:portfolio.create')->name('portfolios.store');
+        Route::get('portfolios/{portfolio}', [PortfolioController::class, 'show'])->middleware('can:portfolio.view')->name('portfolios.show');
+        Route::patch('portfolios/{portfolio}', [PortfolioController::class, 'update'])->middleware('can:portfolio.update')->name('portfolios.update');
+        Route::delete('portfolios/{portfolio}', [PortfolioController::class, 'destroy'])->middleware('can:portfolio.delete')->name('portfolios.destroy');
+
+        Route::get('article-categories', [ArticleCategoryController::class, 'index'])->middleware('can:articles.view')->name('article-categories.index');
+        Route::post('article-categories', [ArticleCategoryController::class, 'store'])->middleware('can:articles.update')->name('article-categories.store');
+        Route::patch('article-categories/{category}', [ArticleCategoryController::class, 'update'])->middleware('can:articles.update')->whereNumber('category')->name('article-categories.update');
+        Route::delete('article-categories/{category}', [ArticleCategoryController::class, 'destroy'])->middleware('can:articles.update')->whereNumber('category')->name('article-categories.destroy');
+
+        Route::get('article-tags', [ArticleController::class, 'tags'])->middleware('can:articles.view')->name('article-tags.index');
+        Route::get('articles', [ArticleController::class, 'index'])->middleware('can:articles.view')->name('articles.index');
+        Route::post('articles', [ArticleController::class, 'store'])->middleware('can:articles.create')->name('articles.store');
+        Route::get('articles/{article}', [ArticleController::class, 'show'])->middleware('can:articles.view')->name('articles.show');
+        Route::patch('articles/{article}', [ArticleController::class, 'update'])->middleware('can:articles.update')->name('articles.update');
+        Route::delete('articles/{article}', [ArticleController::class, 'destroy'])->middleware('can:articles.delete')->name('articles.destroy');
+
+        Route::get('seo/sitemap', [SeoController::class, 'sitemap'])->middleware('can:seo.view')->name('seo.sitemap');
         Route::get('seo/settings', [SeoController::class, 'settings'])->middleware('can:seo.view')->name('seo.settings');
         Route::put('seo/settings', [SeoController::class, 'updateSettings'])->middleware('can:seo.update')->name('seo.settings.update');
         Route::get('seo/pages', [SeoController::class, 'pages'])->middleware('can:seo.view')->name('seo.pages.index');

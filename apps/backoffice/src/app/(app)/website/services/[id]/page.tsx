@@ -4,7 +4,6 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { RequirePermission } from "@/components/layout/require-permission";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/components/ui/cn";
 import { Alert, Badge, Card, CardHeader, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
 import { slugify, useService } from "@/features/website/api";
 import { MediaField } from "@/features/website/media";
+import { PUBLISH_OPTIONS, StatusCard } from "@/features/website/status-card";
 import { type SeoForm, SeoFields, seoFormFrom, seoPayload } from "@/features/website/seo-fields";
 import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
@@ -189,32 +189,7 @@ function ServiceEditor({ service }: { service: Service | null }) {
         </div>
 
         <div className="space-y-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-          <Card>
-            <CardHeader title="Status" />
-            <div className="space-y-2 p-5" role="radiogroup" aria-label="Status layanan">
-              {(
-                [
-                  ["published", "Tayang", "Tampil di website."],
-                  ["draft", "Draf", "Disimpan, belum tampil di website."],
-                ] as const
-              ).map(([value, label, hint]) => (
-                <label
-                  key={value}
-                  className={cn(
-                    "flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border px-3 py-2.5 transition-colors",
-                    form.status === value ? "border-brand-500 bg-brand-50" : "border-line hover:bg-panel",
-                  )}
-                >
-                  <input type="radio" name="status" value={value} checked={form.status === value} onChange={() => set("status", value)} className="mt-0.5 accent-[var(--color-brand-500)]" />
-                  <span>
-                    <span className="block text-sm font-medium text-ink">{label}</span>
-                    <span className="block text-xs text-ink-muted">{hint}</span>
-                  </span>
-                </label>
-              ))}
-              {err("status") && <p className="text-xs text-danger-600">{err("status")}</p>}
-            </div>
-          </Card>
+          <StatusCard name="status" value={form.status} options={PUBLISH_OPTIONS} onChange={(v) => set("status", v)} error={err("status")} />
 
           <Card>
             <CardHeader title="Gambar" />
