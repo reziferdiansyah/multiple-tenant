@@ -10,9 +10,9 @@ import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { ListPanel, Pagination, SearchInput } from "@/components/ui/list";
+import { ListPanel, Pagination, rowNumber, SearchInput } from "@/components/ui/list";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
+import { Table, Td, TdNo, Th, ThNo } from "@/components/ui/table";
 import { thisMonth, useAccounts, useExpenses, type DateRange } from "@/features/finance/api";
 import { formatRupiah, useProject } from "@/features/sales/api";
 import { errorMessage, formatDate } from "@/lib/format";
@@ -23,7 +23,7 @@ import type { Expense } from "@/lib/types";
 export default function ExpensesPage() {
   return (
     <RequirePermission permission="expenses.view">
-      <Suspense fallback={<TableSkeleton cols={5} />}>
+      <Suspense fallback={<TableSkeleton cols={6} />}>
         <Expenses />
       </Suspense>
     </RequirePermission>
@@ -106,7 +106,7 @@ function Expenses() {
         }
       >
         {expenses.isPending ? (
-          <TableSkeleton cols={5} />
+          <TableSkeleton cols={6} />
         ) : expenses.isError ? (
           <div className="p-4">
             <Alert tone="danger">{errorMessage(expenses.error)}</Alert>
@@ -130,6 +130,7 @@ function Expenses() {
               <Table>
                 <thead>
                   <tr>
+                    <ThNo />
                     <Th>Tanggal</Th>
                     <Th>Keterangan</Th>
                     <Th>Pos biaya</Th>
@@ -141,8 +142,9 @@ function Expenses() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((expense) => (
+                  {rows.map((expense, i) => (
                     <tr key={expense.id} className="hover:bg-panel/40">
+                      <TdNo n={rowNumber(expenses.data?.meta, i)} />
                       <Td className="whitespace-nowrap text-ink-muted">
                         {formatDate(expense.expense_date)}
                         <p className="text-xs text-ink-faint tabular-nums">{expense.expense_number}</p>

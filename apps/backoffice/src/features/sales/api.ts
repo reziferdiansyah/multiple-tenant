@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Paginated } from "@/lib/api";
+import { PER_PAGE, type Paginated } from "@/lib/api";
 import { useTenantApi } from "@/lib/session";
 import type { ContactChannel, Customer, CustomerStatus, LeadSource, Project, ProjectStatus, Quotation, QuotationDisplayStatus } from "@/lib/types";
 
@@ -23,7 +23,7 @@ export function useCustomers(
     search: params.search ?? "",
     status: params.status ?? "",
     page: String(params.page ?? 1),
-    per_page: String(params.perPage ?? 20),
+    per_page: String(params.perPage ?? PER_PAGE),
   });
   if (params.leadSourceId) query.set("lead_source_id", String(params.leadSourceId));
   return useQuery({
@@ -51,7 +51,7 @@ export function useQuotations(params: { search?: string; status?: "" | Quotation
     date_from: params.range?.from ?? "",
     date_to: params.range?.to ?? "",
     page: String(params.page ?? 1),
-    per_page: "20",
+    per_page: String(PER_PAGE),
   });
   return useQuery({
     queryKey: api.key("quotations", query.toString()),
@@ -78,7 +78,7 @@ export function useProjects(
     search: params.search ?? "",
     status: params.status ?? "",
     page: String(params.page ?? 1),
-    per_page: String(params.perPage ?? 20),
+    per_page: String(params.perPage ?? PER_PAGE),
   });
   if (params.customerId) query.set("customer_id", String(params.customerId));
   return useQuery({

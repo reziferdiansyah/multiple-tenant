@@ -3,10 +3,12 @@
 /*
  * Design token Backoffice InovasiWeb Hub.
  * Arah: standar dashboard netral, mengikuti gaya referensi DropX Admin (lihat PRODUCT.md).
- * Terang, karena dipakai di
- * laptop kantor dan HP di lapangan di bawah cahaya siang.
+ * Dua tema: gelap (bawaan) dan terang (untuk HP di lapangan di bawah cahaya siang).
+ * Nilai di @theme = tema terang; html[data-theme="dark"] menimpanya.
  * Satu aksen (brand) hanya untuk aksi utama, pilihan aktif, dan fokus.
  */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -17,6 +19,8 @@
   --color-brand-500: #6366f1;
   --color-brand-600: #4f46e5;
   --color-brand-700: #4338ca;
+  /* Teks di atas isian solid brand/danger (tombol utama, avatar, tanggal terpilih). */
+  --color-on-accent: #ffffff;
 
   /* Netral: canvas (latar konten), panel (hover/lapisan kedua), surface (sidebar, kartu, tabel) */
   --color-canvas: #f9fafb;
@@ -35,6 +39,9 @@
   --color-warning-600: #b45309;
   --color-danger-50: #fef2f2;
   --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+  /* Warna judul pratinjau hasil pencarian Google. */
+  --color-serp-link: #1a0dab;
 
   --radius-control: 0.5rem;
   --header-height: 4rem;
@@ -46,6 +53,39 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+}
+
+/* Tema gelap: kontras teks diperiksa (ink 16:1, ink-muted 9:1, ink-faint ≥5:1 di surface/panel). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-brand-50: #20224a;
+  --color-brand-100: #2d3070;
+  --color-brand-500: #818cf8;
+  --color-brand-600: #8c94fa;
+  --color-brand-700: #aab3fd;
+  --color-on-accent: #0d0f26;
+
+  --color-canvas: #0e1014;
+  --color-panel: #1f222a;
+  --color-surface: #16181e;
+  --color-line: #2a2e38;
+  --color-line-strong: #3b404c;
+  --color-ink: #f1f3f6;
+  --color-ink-muted: #b6bcc8;
+  --color-ink-faint: #8e95a3;
+
+  --color-success-50: #0f2b22;
+  --color-success-600: #4ade80;
+  --color-warning-50: #2e2410;
+  --color-warning-600: #fbbf24;
+  --color-danger-50: #3a1619;
+  --color-danger-600: #f87171;
+  --color-danger-700: #fca5a5;
+  --color-serp-link: #8ab4f8;
+
+  --shadow-raised: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.55), 0 0 0 1px var(--color-line);
 }
 
 body {
@@ -85,6 +125,9 @@ table,
 
 dialog::backdrop {
   background: rgb(22 27 36 / 0.4);
+}
+html[data-theme="dark"] dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {

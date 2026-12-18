@@ -200,7 +200,7 @@ export function MediaPickerDialog({
                   >
                     <MediaThumb media={media} className="aspect-square w-full transition-transform duration-200 group-hover:scale-[1.03]" />
                     {order >= 0 && (
-                      <span className="absolute top-1.5 right-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white tabular-nums">
+                      <span className="absolute top-1.5 right-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-on-accent tabular-nums">
                         {order + 1}
                       </span>
                     )}
@@ -323,7 +323,7 @@ export function GalleryField({
               <li key={item.media.id} className="overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface">
                 <div className="relative">
                   <MediaThumb media={item.media} className="aspect-[4/3] w-full" />
-                  <span className="absolute top-1.5 left-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-medium text-white tabular-nums">{index + 1}</span>
+                  <span className="absolute top-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-xs font-medium text-white tabular-nums">{index + 1}</span>
                 </div>
                 <div className="space-y-2 p-2">
                   <Input

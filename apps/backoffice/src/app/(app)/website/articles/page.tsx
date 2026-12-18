@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
+import { Table, Td, TdNo, Th, ThNo } from "@/components/ui/table";
+import { Pagination, rowNumber } from "@/components/ui/list";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
 import { useArticles } from "@/features/website/api";
@@ -106,7 +107,7 @@ function Articles() {
         </div>
 
         {articles.isPending ? (
-          <TableSkeleton cols={4} />
+          <TableSkeleton cols={5} />
         ) : articles.isError ? (
           <div className="p-4">
             <Alert tone="danger">{errorMessage(articles.error)}</Alert>
@@ -131,6 +132,7 @@ function Articles() {
               <Table>
                 <thead>
                   <tr>
+                    <ThNo />
                     <Th>Judul</Th>
                     <Th>Kategori</Th>
                     <Th>Status</Th>
@@ -141,8 +143,9 @@ function Articles() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((article) => (
+                  {rows.map((article, i) => (
                     <tr key={article.id} className="hover:bg-panel/40">
+                      <TdNo n={rowNumber(articles.data?.meta, i)} />
                       <Td>
                         <div className="flex items-center gap-3">
                           <Cover article={article} />
@@ -176,7 +179,8 @@ function Articles() {
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2 font-medium text-ink">{article.title}</p>
                       <p className="mt-0.5 text-xs text-ink-muted">
-                        {[article.category?.name, article.published_at && formatDateTime(article.published_at)].filter(Boolean).join(" · ") || "Belum dijadwalkan"}
+                        {[article.category?.name, article.published_at && formatDateTime(article.published_at)].filter(Boolean).join(" · ") ||
+                          "Belum dijadwalkan"}
                       </p>
                     </div>
                   </div>
@@ -188,26 +192,18 @@ function Articles() {
               ))}
             </ul>
 
-            {meta && meta.last_page > 1 && (
-              <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-ink-muted">
-                <span className="tabular-nums">
-                  Halaman {meta.current_page} dari {meta.last_page} · {meta.total} artikel
-                </span>
-                <div className="flex gap-2">
-                  <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                    Sebelumnya
-                  </Button>
-                  <Button variant="secondary" size="sm" disabled={page >= meta.last_page} onClick={() => setPage((p) => p + 1)}>
-                    Berikutnya
-                  </Button>
-                </div>
-              </div>
-            )}
+            {meta && <Pagination meta={meta} noun="artikel" onPage={setPage} />}
           </>
         )}
       </div>
 
-      <CategoryManagerDialog kind="article-categories" open={managing} onClose={() => setManaging(false)} itemLabel="artikel" canEdit={can("articles.update")} />
+      <CategoryManagerDialog
+        kind="article-categories"
+        open={managing}
+        onClose={() => setManaging(false)}
+        itemLabel="artikel"
+        canEdit={can("articles.update")}
+      />
       <DeleteArticleDialog article={removing} onClose={() => setRemoving(null)} />
     </>
   );

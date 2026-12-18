@@ -11,7 +11,8 @@ import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
+import { Table, Td, TdNo, Th, ThNo } from "@/components/ui/table";
+import { Pagination, rowNumber } from "@/components/ui/list";
 import { adminApi, useAdminMutation, useAdminTenants } from "@/features/admin/api";
 import { TenantStatusBadge } from "@/features/admin/tenant-status-badge";
 import { ApiError } from "@/lib/api";
@@ -22,7 +23,8 @@ export default function AdminTenantsPage() {
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
   const [toggling, setToggling] = useState<AdminTenant | null>(null);
-  const tenants = useAdminTenants(search.trim());
+  const [page, setPage] = useState(1);
+  const tenants = useAdminTenants(search.trim(), page);
   const rows = tenants.data?.data ?? [];
 
   return (
@@ -42,12 +44,12 @@ export default function AdminTenantsPage() {
           <label className="relative block max-w-sm">
             <span className="sr-only">Cari usaha</span>
             <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-            <Input type="search" placeholder="Cari nama atau slug" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+            <Input type="search" placeholder="Cari nama atau slug" value={search} onChange={(e) => (setSearch(e.target.value), setPage(1))} className="pl-9" />
           </label>
         </div>
 
         {tenants.isPending ? (
-          <TableSkeleton cols={4} />
+          <TableSkeleton cols={5} />
         ) : tenants.isError ? (
           <div className="p-4">
             <Alert tone="danger">{errorMessage(tenants.error)}</Alert>
@@ -63,6 +65,7 @@ export default function AdminTenantsPage() {
               <Table>
                 <thead>
                   <tr>
+                    <ThNo />
                     <Th>Usaha</Th>
                     <Th>Jenis usaha</Th>
                     <Th>Anggota</Th>
@@ -74,8 +77,9 @@ export default function AdminTenantsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((tenant) => (
+                  {rows.map((tenant, i) => (
                     <tr key={tenant.id} className="hover:bg-panel/40">
+                      <TdNo n={rowNumber(tenants.data?.meta, i)} />
                       <Td>
                         <Link href={`/admin/tenants/${tenant.id}`} className="font-medium text-ink hover:text-brand-600">
                           {tenant.name}
@@ -113,6 +117,8 @@ export default function AdminTenantsPage() {
                 </li>
               ))}
             </ul>
+
+            {tenants.data && <Pagination meta={tenants.data.meta} noun="usaha" onPage={setPage} />}
           </>
         )}
       </div>
@@ -177,7 +183,11 @@ function ToggleStatusDialog({ tenant, onClose }: { tenant: AdminTenant | null; o
         </>
       }
     >
-      {save.isError ? <Alert tone="danger">{errorMessage(save.error)}</Alert> : <p className="text-sm text-ink-muted">Perubahan ini tercatat di log aktivitas.</p>}
+      {save.isError ? (
+        <Alert tone="danger">{errorMessage(save.error)}</Alert>
+      ) : (
+        <p className="text-sm text-ink-muted">Perubahan ini tercatat di log aktivitas.</p>
+      )}
     </Dialog>
   );
 }
@@ -278,14 +288,31 @@ function CreateTenantForm({ onDone }: { onDone: () => void }) {
           <p className="text-xs text-ink-muted">Jika email sudah terdaftar, akun itu dipakai dan nama/password boleh dikosongkan.</p>
         </div>
         <Field label="Email owner" error={error?.field("owner.email")}>
-          {(p) => <Input {...p} type="email" required autoComplete="off" value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} />}
+          {(p) => (
+            <Input
+              {...p}
+              type="email"
+              required
+              autoComplete="off"
+              value={form.owner_email}
+              onChange={(e) => setForm({ ...form, owner_email: e.target.value })}
+            />
+          )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nama owner" error={error?.field("owner.name")}>
             {(p) => <Input {...p} value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} />}
           </Field>
           <Field label="Password awal" error={error?.field("owner.password")} hint="Minimal 8 karakter.">
-            {(p) => <Input {...p} type="password" autoComplete="new-password" value={form.owner_password} onChange={(e) => setForm({ ...form, owner_password: e.target.value })} />}
+            {(p) => (
+              <Input
+                {...p}
+                type="password"
+                autoComplete="new-password"
+                value={form.owner_password}
+                onChange={(e) => setForm({ ...form, owner_password: e.target.value })}
+              />
+            )}
           </Field>
         </div>
       </fieldset>

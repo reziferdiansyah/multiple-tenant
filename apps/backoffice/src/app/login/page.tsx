@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -42,10 +43,11 @@ export default function LoginPage() {
       : null;
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-12">
+    <main className="relative flex flex-1 items-center justify-center px-4 py-12">
+      <ThemeToggle className="absolute top-4 right-4" />
       <div className="w-full max-w-sm">
         <div className="mb-8 flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-white">IW</span>
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-on-accent">IW</span>
           <span className="leading-tight">
             <span className="block font-semibold text-ink">InovasiWeb Hub</span>
             <span className="block text-xs text-ink-faint">One platform • multiple businesses</span>
@@ -60,7 +62,16 @@ export default function LoginPage() {
 
           <Field label="Email" error={error?.field("email")}>
             {(props) => (
-              <Input {...props} type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@usaha.com" />
+              <Input
+                {...props}
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@usaha.com"
+              />
             )}
           </Field>
 

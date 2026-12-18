@@ -7,9 +7,9 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { ListPanel, Pagination, SearchInput, SegmentedFilter } from "@/components/ui/list";
+import { ListPanel, Pagination, rowNumber, SearchInput, SegmentedFilter } from "@/components/ui/list";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
+import { Table, Td, TdNo, Th, ThNo } from "@/components/ui/table";
 import { formatRupiah, QUOTATION_STATUS, useQuotations } from "@/features/sales/api";
 import { QuotationStatusBadge } from "@/features/sales/status";
 import { errorMessage, formatDate } from "@/lib/format";
@@ -64,7 +64,7 @@ function Quotations() {
         }
       >
         {quotations.isPending ? (
-          <TableSkeleton cols={5} />
+          <TableSkeleton cols={6} />
         ) : quotations.isError ? (
           <div className="p-4">
             <Alert tone="danger">{errorMessage(quotations.error)}</Alert>
@@ -89,6 +89,7 @@ function Quotations() {
               <Table>
                 <thead>
                   <tr>
+                    <ThNo />
                     <Th>Penawaran</Th>
                     <Th>Customer</Th>
                     <Th>Tanggal</Th>
@@ -100,8 +101,9 @@ function Quotations() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((q) => (
+                  {rows.map((q, i) => (
                     <tr key={q.id} className="hover:bg-panel/40">
+                      <TdNo n={rowNumber(quotations.data?.meta, i)} />
                       <Td>
                         <p className="line-clamp-1 font-medium text-ink">{q.title}</p>
                         <p className="text-xs text-ink-muted tabular-nums">{q.quotation_number}</p>

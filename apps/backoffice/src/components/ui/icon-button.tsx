@@ -98,7 +98,7 @@ export function IconButton({ icon, label, tone = "neutral", href, onClick, loadi
           id={id}
           role="tooltip"
           style={{ top: anchor.top - 10, left }}
-          className="pointer-events-none fixed z-[60] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-[13px] font-medium leading-none text-white shadow-[var(--shadow-overlay)]"
+          className="pointer-events-none fixed z-[60] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-[13px] font-medium leading-none text-canvas shadow-[var(--shadow-overlay)]"
         >
           {label}
           <span

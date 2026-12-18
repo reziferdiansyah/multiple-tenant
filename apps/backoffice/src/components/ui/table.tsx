@@ -19,3 +19,12 @@ export function Th({ children, className }: { children?: React.ReactNode; classN
 export function Td({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <td className={cn("border-b border-line px-5 py-3 align-middle text-ink", className)}>{children}</td>;
 }
+
+/** Kolom nomor urut: sama di setiap tabel daftar. */
+export function ThNo() {
+  return <Th className="w-14 pr-0 text-right">No</Th>;
+}
+
+export function TdNo({ n }: { n: number }) {
+  return <Td className="w-14 pr-0 text-right text-ink-faint tabular-nums">{n}</Td>;
+}

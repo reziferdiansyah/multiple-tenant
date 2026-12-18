@@ -122,7 +122,7 @@ export function DateRangePicker({
               className={cn(
                 "relative h-9 cursor-pointer text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
                 inside && "bg-brand-50 text-ink",
-                edge && "rounded-[var(--radius-control)] bg-brand-600 font-semibold text-white",
+                edge && "rounded-[var(--radius-control)] bg-brand-600 font-semibold text-on-accent",
                 !edge && !inside && "rounded-[var(--radius-control)] text-ink hover:bg-panel",
                 day === today && !edge && "font-semibold text-brand-600",
               )}
@@ -217,7 +217,7 @@ export function DateRangePicker({
                 type="button"
                 disabled={!draft.from}
                 onClick={apply}
-                className="h-8 cursor-pointer rounded-[var(--radius-control)] bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+                className="h-8 cursor-pointer rounded-[var(--radius-control)] bg-brand-600 px-3 text-sm font-medium text-on-accent hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
               >
                 Terapkan
               </button>

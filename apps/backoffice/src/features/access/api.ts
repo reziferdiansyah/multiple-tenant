@@ -1,15 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Paginated } from "@/lib/api";
+import { PER_PAGE, type Paginated } from "@/lib/api";
 import { useTenantApi } from "@/lib/session";
 import type { Member, PermissionGroup, Role } from "@/lib/types";
 
-export function useMembers(search: string) {
+export function useMembers(search: string, page = 1) {
   const api = useTenantApi();
   return useQuery({
-    queryKey: api.key("members", search),
-    queryFn: () => api.fetch<Paginated<Member>>(`/backoffice/members?per_page=100&search=${encodeURIComponent(search)}`),
+    queryKey: api.key("members", search, page),
+    queryFn: () => api.fetch<Paginated<Member>>(`/backoffice/members?page=${page}&per_page=${PER_PAGE}&search=${encodeURIComponent(search)}`),
     placeholderData: (previous) => previous,
   });
 }
@@ -41,9 +41,7 @@ export function usePermissionGroups() {
 }
 
 /** Mutasi tenant yang menyegarkan daftar anggota, role, dan konteks akses. */
-export function useTenantMutation<TInput, TResult = unknown>(
-  request: (api: ReturnType<typeof useTenantApi>, input: TInput) => Promise<TResult>,
-) {
+export function useTenantMutation<TInput, TResult = unknown>(request: (api: ReturnType<typeof useTenantApi>, input: TInput) => Promise<TResult>) {
   const api = useTenantApi();
   const queryClient = useQueryClient();
 

@@ -1,15 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiFetch, type Paginated } from "@/lib/api";
+import { apiFetch, PER_PAGE, type Paginated } from "@/lib/api";
 import type { AdminTenant, TenantApiKey, TenantDomain, TenantModuleState } from "@/lib/types";
 
 const base = "/backoffice/admin/tenants";
 
-export function useAdminTenants(search: string) {
+export function useAdminTenants(search: string, page = 1) {
   return useQuery({
-    queryKey: ["admin", "tenants", search],
-    queryFn: () => apiFetch<Paginated<AdminTenant>>(`${base}?per_page=100&search=${encodeURIComponent(search)}`),
+    queryKey: ["admin", "tenants", search, page],
+    queryFn: () => apiFetch<Paginated<AdminTenant>>(`${base}?page=${page}&per_page=${PER_PAGE}&search=${encodeURIComponent(search)}`),
     placeholderData: (previous) => previous,
   });
 }
@@ -71,7 +71,8 @@ export function useAdminMutation<TInput, TResult = unknown>(request: (input: TIn
 
 export const adminApi = {
   updateWebsite: (id: number, url: string | null) => apiFetch<{ data: TenantWebsiteSync }>(`${base}/${id}/website`, { method: "PUT", body: { url } }),
-  rotateWebsiteSecret: (id: number) => apiFetch<{ data: TenantWebsiteSync; meta: { plain_secret: string } }>(`${base}/${id}/website/secret`, { method: "POST" }),
+  rotateWebsiteSecret: (id: number) =>
+    apiFetch<{ data: TenantWebsiteSync; meta: { plain_secret: string } }>(`${base}/${id}/website/secret`, { method: "POST" }),
   testWebsite: (id: number) => apiFetch<{ data: TenantWebsiteSync; meta: { ok: boolean; message: string } }>(`${base}/${id}/website/test`, { method: "POST" }),
   createTenant: (body: unknown) => apiFetch<{ data: AdminTenant }>(base, { method: "POST", body }),
   updateTenant: (id: number, body: unknown) => apiFetch<{ data: AdminTenant }>(`${base}/${id}`, { method: "PATCH", body }),

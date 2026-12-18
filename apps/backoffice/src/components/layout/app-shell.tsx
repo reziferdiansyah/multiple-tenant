@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { Icon } from "@/components/ui/icon";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useToast } from "@/components/ui/toast";
 import { useDismiss } from "@/components/ui/use-dismiss";
 import { adminNavigation, pathAfterTenantSwitch, visibleTenantNavigation, type NavGroup } from "@/lib/navigation";
@@ -31,7 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-ink/40" onClick={() => setMobileOpen(false)} />
+          <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
           <aside className="relative h-full w-72 max-w-[85%] border-r border-line bg-surface shadow-[var(--shadow-overlay)]">
             <button
               type="button"
@@ -62,7 +63,7 @@ function Sidebar() {
   return (
     <div className="flex h-full flex-col">
       <Link href="/dashboard" className="flex h-[var(--header-height)] shrink-0 items-center gap-3 border-b border-line px-4">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-xs font-bold text-white shadow-[var(--shadow-raised)]">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-xs font-bold text-on-accent shadow-[var(--shadow-raised)]">
           IW
         </span>
         <span className="leading-tight">
@@ -76,9 +77,7 @@ function Sidebar() {
           <NavSection key={group.title} group={group} pathname={pathname} />
         ))}
         {me?.user.is_super_admin && <NavSection group={adminNavigation} pathname={pathname} />}
-        {groups.length === 0 && !me?.user.is_super_admin && (
-          <p className="px-3 text-sm text-ink-muted">Pilih usaha di bagian atas untuk melihat menu.</p>
-        )}
+        {groups.length === 0 && !me?.user.is_super_admin && <p className="px-3 text-sm text-ink-muted">Pilih usaha di bagian atas untuk melihat menu.</p>}
       </nav>
 
       <p className="border-t border-line px-5 py-3 text-[11px] text-ink-faint">One platform • multiple businesses</p>
@@ -126,7 +125,8 @@ function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
         <Icon name="menu" className="h-5 w-5" />
       </button>
       <TenantSwitcher />
-      <div className="ml-auto shrink-0 pl-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+        <ThemeToggle />
         <UserMenu />
       </div>
     </header>
@@ -134,9 +134,7 @@ function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
 }
 
 /** Gaya kontrol header seperti referensi: kotak berborder dengan bayangan tipis. */
-const boxed =
-  "rounded-xl border border-line bg-surface shadow-[var(--shadow-raised)] transition-colors hover:border-brand-500/30 hover:bg-brand-50/40";
-
+const boxed = "rounded-xl border border-line bg-surface shadow-[var(--shadow-raised)] transition-colors hover:border-brand-500/30 hover:bg-brand-50/40";
 
 /**
  * Pemilih usaha aktif di ujung kiri header, berbentuk kotak pencarian.
@@ -200,7 +198,7 @@ function TenantSwitcher() {
       <span
         className={cn(
           "grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[11px] font-bold",
-          name ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white" : "bg-panel text-ink-faint",
+          name ? "bg-gradient-to-br from-brand-500 to-brand-700 text-on-accent" : "bg-panel text-ink-faint",
         )}
         aria-hidden
       >
@@ -226,7 +224,11 @@ function TenantSwitcher() {
           setHighlight(0);
           setOpen((o) => !o);
         }}
-        className={cn(boxed, "flex h-10 w-full cursor-pointer items-center gap-2.5 pl-1.5 pr-2.5 text-left max-sm:h-11", open && "border-brand-500/40 ring-3 ring-brand-100")}
+        className={cn(
+          boxed,
+          "flex h-10 w-full cursor-pointer items-center gap-2.5 pl-1.5 pr-2.5 text-left max-sm:h-11",
+          open && "border-brand-500/40 ring-3 ring-brand-100",
+        )}
       >
         {triggerInner}
         <kbd className="hidden shrink-0 rounded-md border border-line bg-canvas px-1.5 py-0.5 font-sans text-[10px] font-semibold text-ink-faint xl:inline">
@@ -299,7 +301,7 @@ function TenantSwitcher() {
                     <span
                       className={cn(
                         "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[11px] font-bold",
-                        selected ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white" : "bg-panel text-ink-muted",
+                        selected ? "bg-gradient-to-br from-brand-500 to-brand-700 text-on-accent" : "bg-panel text-ink-muted",
                       )}
                     >
                       {initialsOf(tenant.name)}
@@ -325,7 +327,12 @@ function TenantSwitcher() {
             </ul>
           )}
 
-          <div className={cn("items-center justify-between gap-3 border-t border-line bg-canvas px-4 py-2.5 text-xs text-ink-faint", me.user.is_super_admin ? "flex" : "hidden sm:flex")}>
+          <div
+            className={cn(
+              "items-center justify-between gap-3 border-t border-line bg-canvas px-4 py-2.5 text-xs text-ink-faint",
+              me.user.is_super_admin ? "flex" : "hidden sm:flex",
+            )}
+          >
             <span className="hidden sm:inline">
               <kbd className="font-sans font-semibold">↑↓</kbd> pilih · <kbd className="font-sans font-semibold">Enter</kbd> buka ·{" "}
               <kbd className="font-sans font-semibold">Esc</kbd> tutup
@@ -367,7 +374,10 @@ function UserMenu() {
         onClick={() => setOpen((o) => !o)}
         className={cn(boxed, "flex h-10 cursor-pointer items-center gap-2 px-1 sm:px-2")}
       >
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-teal-500 text-[11px] font-bold text-white" aria-hidden>
+        <span
+          className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-teal-500 text-[11px] font-bold text-on-accent"
+          aria-hidden
+        >
           {initialsOf(me.user.name)}
         </span>
         <span className="hidden max-w-40 text-left leading-tight md:block">
@@ -381,9 +391,15 @@ function UserMenu() {
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-overlay)]">
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-overlay)]"
+        >
           <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 text-xs font-bold text-white" aria-hidden>
+            <span
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 text-xs font-bold text-on-accent"
+              aria-hidden
+            >
               {initialsOf(me.user.name)}
             </span>
             <div className="min-w-0">

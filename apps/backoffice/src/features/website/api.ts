@@ -1,9 +1,21 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Paginated } from "@/lib/api";
+import { PER_PAGE, type Paginated } from "@/lib/api";
 import { useTenantApi } from "@/lib/session";
-import type { Article, ArticleDisplayStatus, Category, CompanyProfile, Media, Portfolio, SeoMetadata, SeoPage, SeoSettings, Service, SitemapEntry } from "@/lib/types";
+import type {
+  Article,
+  ArticleDisplayStatus,
+  Category,
+  CompanyProfile,
+  Media,
+  Portfolio,
+  SeoMetadata,
+  SeoPage,
+  SeoSettings,
+  Service,
+  SitemapEntry,
+} from "@/lib/types";
 
 export function useMediaLibrary(search: string, type: "" | "image" | "document" = "") {
   const api = useTenantApi();
@@ -61,8 +73,7 @@ export function useSeoPage(key: string | null) {
   const api = useTenantApi();
   return useQuery({
     queryKey: api.key("seo", "pages", key),
-    queryFn: async () =>
-      (await api.fetch<{ data: { key: string; name: string; path: string; seo: SeoMetadata | null } }>(`/backoffice/seo/pages/${key}`)).data,
+    queryFn: async () => (await api.fetch<{ data: { key: string; name: string; path: string; seo: SeoMetadata | null } }>(`/backoffice/seo/pages/${key}`)).data,
     enabled: key !== null,
   });
 }
@@ -98,7 +109,7 @@ export function usePortfolio(id: number | null) {
 
 export function useArticles(search: string, status: "" | ArticleDisplayStatus, page: number) {
   const api = useTenantApi();
-  const params = new URLSearchParams({ search, status, page: String(page), per_page: "20" });
+  const params = new URLSearchParams({ search, status, page: String(page), per_page: String(PER_PAGE) });
   return useQuery({
     queryKey: api.key("articles", search, status, page),
     queryFn: () => api.fetch<Paginated<Article>>(`/backoffice/articles?${params}`),

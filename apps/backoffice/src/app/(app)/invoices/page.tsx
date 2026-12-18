@@ -7,9 +7,9 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { ListPanel, Pagination, SearchInput, SegmentedFilter } from "@/components/ui/list";
+import { ListPanel, Pagination, rowNumber, SearchInput, SegmentedFilter } from "@/components/ui/list";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
+import { Table, Td, TdNo, Th, ThNo } from "@/components/ui/table";
 import { type DateRange, INVOICE_STATUS, type InvoiceFilter, useInvoices } from "@/features/finance/api";
 import { InvoiceStatusBadge } from "@/features/finance/status";
 import { formatRupiah } from "@/features/sales/api";
@@ -68,7 +68,7 @@ function Invoices() {
         }
       >
         {invoices.isPending ? (
-          <TableSkeleton cols={6} />
+          <TableSkeleton cols={7} />
         ) : invoices.isError ? (
           <div className="p-4">
             <Alert tone="danger">{errorMessage(invoices.error)}</Alert>
@@ -95,6 +95,7 @@ function Invoices() {
               <Table>
                 <thead>
                   <tr>
+                    <ThNo />
                     <Th>Invoice</Th>
                     <Th>Customer</Th>
                     <Th>Jatuh tempo</Th>
@@ -107,8 +108,9 @@ function Invoices() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((q) => (
+                  {rows.map((q, i) => (
                     <tr key={q.id} className="hover:bg-panel/40">
+                      <TdNo n={rowNumber(invoices.data?.meta, i)} />
                       <Td>
                         <p className="line-clamp-1 font-medium text-ink">{q.title}</p>
                         <p className="text-xs text-ink-muted tabular-nums">{q.invoice_number}</p>

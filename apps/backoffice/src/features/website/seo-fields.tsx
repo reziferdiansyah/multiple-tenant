@@ -77,7 +77,7 @@ export function GooglePreview({ title, description, url }: { title: string; desc
     <div className="rounded-[var(--radius-control)] border border-line bg-surface p-4" aria-label="Pratinjau di Google">
       <p className="mb-2 text-xs font-medium tracking-wide text-ink-faint uppercase">Pratinjau di Google</p>
       <p className="truncate text-xs text-ink-muted">{url}</p>
-      <p className="mt-0.5 line-clamp-1 text-lg leading-snug text-[#1a0dab]">{title || "Judul halaman"}</p>
+      <p className="mt-0.5 line-clamp-1 text-lg leading-snug text-serp-link">{title || "Judul halaman"}</p>
       <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-ink-muted">{description || "Deskripsi singkat halaman akan tampil di sini."}</p>
     </div>
   );

@@ -6,10 +6,10 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerGhost";
 type Size = "sm" | "md";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand-600 text-white shadow-[var(--shadow-raised)] hover:bg-brand-700",
+  primary: "bg-brand-600 text-on-accent shadow-[var(--shadow-raised)] hover:bg-brand-700",
   secondary: "border border-line-strong bg-surface text-ink hover:bg-panel",
   ghost: "text-ink-muted hover:bg-panel hover:text-ink",
-  danger: "bg-danger-600 text-white hover:bg-[#b91c1c]",
+  danger: "bg-danger-600 text-on-accent hover:bg-danger-700",
   /** Aksi berisiko sekunder (Keluarkan, Hapus, Cabut) tanpa bobot tombol penuh. */
   dangerGhost: "text-danger-600 hover:bg-danger-50",
 };

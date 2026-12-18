@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { EmptyState, FullPageSpinner } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { initialsOf } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
@@ -24,7 +25,8 @@ export default function SelectTenantPage() {
   }
 
   return (
-    <main className="flex flex-1 items-start justify-center px-4 py-16 sm:items-center">
+    <main className="relative flex flex-1 items-start justify-center px-4 py-16 sm:items-center">
+      <ThemeToggle className="absolute top-4 right-4" />
       <div className="w-full max-w-md">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Pilih usaha</h1>
         <p className="mt-1.5 text-sm text-ink-muted">Halo {me.user.name}, usaha mana yang ingin Anda kelola sekarang?</p>

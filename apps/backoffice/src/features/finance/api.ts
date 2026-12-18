@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Paginated } from "@/lib/api";
+import { PER_PAGE, type Paginated } from "@/lib/api";
 import { isoDate } from "@/lib/format";
 import { useTenantApi } from "@/lib/session";
 import type { Account, AccountType, Dashboard, Expense, Invoice, InvoiceDisplayStatus, Payment, PaymentMethod, WithSummary } from "@/lib/types";
@@ -44,7 +44,7 @@ export function useInvoices(
     date_from: params.range?.from,
     date_to: params.range?.to,
     page: params.page ?? 1,
-    per_page: params.perPage ?? 20,
+    per_page: params.perPage ?? PER_PAGE,
   });
   return useQuery({
     queryKey: api.key("invoices", query),
@@ -74,7 +74,7 @@ export function usePayments(params: { search?: string; method?: "" | PaymentMeth
     date_from: params.range?.from,
     date_to: params.range?.to,
     page: params.page ?? 1,
-    per_page: 20,
+    per_page: PER_PAGE,
   });
   return useQuery({
     queryKey: api.key("payments", query),
@@ -95,7 +95,7 @@ export function useExpenses(
     date_from: params.range?.from,
     date_to: params.range?.to,
     page: params.page ?? 1,
-    per_page: params.perPage ?? 20,
+    per_page: params.perPage ?? PER_PAGE,
   });
   return useQuery({
     queryKey: api.key("expenses", query),

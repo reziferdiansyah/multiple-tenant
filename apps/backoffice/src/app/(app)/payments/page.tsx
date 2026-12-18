@@ -7,9 +7,9 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/form";
 import { IconButton } from "@/components/ui/icon-button";
-import { ListPanel, Pagination, SearchInput } from "@/components/ui/list";
+import { ListPanel, Pagination, rowNumber, SearchInput } from "@/components/ui/list";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
+import { Table, Td, TdNo, Th, ThNo } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
 import { PAYMENT_METHODS, thisMonth, useAccounts, usePayments, type DateRange } from "@/features/finance/api";
@@ -89,7 +89,7 @@ function Payments() {
         }
       >
         {payments.isPending ? (
-          <TableSkeleton cols={5} />
+          <TableSkeleton cols={6} />
         ) : payments.isError ? (
           <div className="p-4">
             <Alert tone="danger">{errorMessage(payments.error)}</Alert>
@@ -105,6 +105,7 @@ function Payments() {
               <Table>
                 <thead>
                   <tr>
+                    <ThNo />
                     <Th>Tanggal</Th>
                     <Th>Invoice</Th>
                     <Th>Cara bayar</Th>
@@ -115,8 +116,9 @@ function Payments() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((payment) => (
+                  {rows.map((payment, i) => (
                     <tr key={payment.id} className="hover:bg-panel/40">
+                      <TdNo n={rowNumber(payments.data?.meta, i)} />
                       <Td className="whitespace-nowrap text-ink-muted">
                         {formatDate(payment.payment_date)}
                         <p className="text-xs text-ink-faint tabular-nums">{payment.payment_number}</p>

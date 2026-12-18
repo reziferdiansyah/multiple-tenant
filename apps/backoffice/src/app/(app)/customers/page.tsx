@@ -8,9 +8,9 @@ import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { ListPanel, Pagination, SearchInput, SegmentedFilter } from "@/components/ui/list";
+import { ListPanel, Pagination, rowNumber, SearchInput, SegmentedFilter } from "@/components/ui/list";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
+import { Table, Td, TdNo, Th, ThNo } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
 import { CONTACT_CHANNELS, CUSTOMER_STATUS, useCustomers, useLeadSources, whatsappUrl } from "@/features/sales/api";
@@ -90,7 +90,7 @@ function Customers() {
         }
       >
         {customers.isPending ? (
-          <TableSkeleton cols={5} />
+          <TableSkeleton cols={6} />
         ) : customers.isError ? (
           <div className="p-4">
             <Alert tone="danger">{errorMessage(customers.error)}</Alert>
@@ -98,7 +98,9 @@ function Customers() {
         ) : rows.length === 0 ? (
           <EmptyState
             title={filtered ? "Tidak ada customer yang cocok" : "Belum ada customer"}
-            description={filtered ? "Coba kata kunci, sumber, atau status lain." : "Catat setiap orang yang bertanya, supaya tidak ada calon customer yang terlewat."}
+            description={
+              filtered ? "Coba kata kunci, sumber, atau status lain." : "Catat setiap orang yang bertanya, supaya tidak ada calon customer yang terlewat."
+            }
             action={
               !filtered &&
               can("customers.create") && (
@@ -115,6 +117,7 @@ function Customers() {
               <Table>
                 <thead>
                   <tr>
+                    <ThNo />
                     <Th>Nama</Th>
                     <Th>Kontak</Th>
                     <Th>Sumber lead</Th>
@@ -126,8 +129,9 @@ function Customers() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((customer) => (
+                  {rows.map((customer, i) => (
                     <tr key={customer.id} className="hover:bg-panel/40">
+                      <TdNo n={rowNumber(customers.data?.meta, i)} />
                       <Td>
                         <p className="font-medium text-ink">{customer.name}</p>
                         <p className="text-xs text-ink-muted tabular-nums">{[customer.customer_number, customer.company_name].filter(Boolean).join(" · ")}</p>
@@ -226,7 +230,9 @@ function DeleteCustomerDialog({ customer, onClose }: { customer: Customer | null
       {remove.isError ? (
         <Alert tone="danger">{errorMessage(remove.error)}</Alert>
       ) : (
-        <p className="text-sm text-ink-muted">Hanya customer tanpa penawaran dan proyek yang bisa dihapus. Jika sudah tidak dilayani, ubah statusnya menjadi Tidak aktif.</p>
+        <p className="text-sm text-ink-muted">
+          Hanya customer tanpa penawaran dan proyek yang bisa dihapus. Jika sudah tidak dilayani, ubah statusnya menjadi Tidak aktif.
+        </p>
       )}
     </Dialog>
   );

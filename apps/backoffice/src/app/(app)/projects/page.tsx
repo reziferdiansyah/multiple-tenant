@@ -6,9 +6,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { ListPanel, Pagination, SearchInput, SegmentedFilter } from "@/components/ui/list";
+import { ListPanel, Pagination, rowNumber, SearchInput, SegmentedFilter } from "@/components/ui/list";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
+import { Table, Td, TdNo, Th, ThNo } from "@/components/ui/table";
 import { formatRupiah, PROJECT_STATUS, useProjects } from "@/features/sales/api";
 import { ProjectStatusBadge } from "@/features/sales/status";
 import { errorMessage, formatDate } from "@/lib/format";
@@ -62,13 +62,18 @@ function Projects() {
       <ListPanel
         toolbar={
           <>
-            <SearchInput label="Cari proyek" placeholder="Cari nomor, nama, lokasi, atau customer" value={search} onChange={(v) => (setSearch(v), setPage(1))} />
+            <SearchInput
+              label="Cari proyek"
+              placeholder="Cari nomor, nama, lokasi, atau customer"
+              value={search}
+              onChange={(v) => (setSearch(v), setPage(1))}
+            />
             <SegmentedFilter label="Status proyek" options={filters} value={status} onChange={(v) => (setStatus(v), setPage(1))} />
           </>
         }
       >
         {projects.isPending ? (
-          <TableSkeleton cols={5} />
+          <TableSkeleton cols={6} />
         ) : projects.isError ? (
           <div className="p-4">
             <Alert tone="danger">{errorMessage(projects.error)}</Alert>
@@ -93,6 +98,7 @@ function Projects() {
               <Table>
                 <thead>
                   <tr>
+                    <ThNo />
                     <Th>Proyek</Th>
                     <Th>Customer</Th>
                     <Th>Jadwal</Th>
@@ -104,8 +110,9 @@ function Projects() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((project) => (
+                  {rows.map((project, i) => (
                     <tr key={project.id} className="hover:bg-panel/40">
+                      <TdNo n={rowNumber(projects.data?.meta, i)} />
                       <Td>
                         <p className="line-clamp-1 font-medium text-ink">{project.name}</p>
                         <p className="text-xs text-ink-muted tabular-nums">{[project.project_number, project.location].filter(Boolean).join(" · ")}</p>
