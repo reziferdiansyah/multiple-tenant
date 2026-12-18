@@ -10,6 +10,7 @@ import { formatRupiah } from "@/features/sales/api";
 import { ApiError } from "@/lib/api";
 import { errorMessage, isoDate } from "@/lib/format";
 import type { Invoice, Payment, PaymentMethod } from "@/lib/types";
+import { FieldRow, MoreFields } from "@/components/ui/form-layout";
 import { AccountSelect, defaultAccount } from "./account-select";
 import { PAYMENT_METHODS, useAccounts } from "./api";
 import { FileField, fileTooBig } from "./file-field";
@@ -46,6 +47,8 @@ function PaymentForm({ invoice, onDone }: { invoice: Invoice; onDone: () => void
   const error = save.error instanceof ApiError ? save.error : null;
   const err = (field: string) => error?.field(field);
 
+  const cashName = accounts.data?.find((a) => a.id === cashAccount)?.name;
+  const incomeName = accounts.data?.find((a) => a.id === incomeAccount)?.name;
   const remaining = Number(invoice.balance);
   const amount = Number(form.amount || 0);
   const over = amount > remaining;
@@ -113,28 +116,30 @@ function PaymentForm({ invoice, onDone }: { invoice: Invoice; onDone: () => void
             </Select>
           )}
         </Field>
-        <Field label="Masuk ke" error={err("cash_account_id")} hint="Kas atau rekening yang menerima uang.">
-          {(p) => <AccountSelect {...p} required accounts={accounts.data} type="cash" value={cashAccount} onChange={(id) => set("cash_account_id", id)} />}
-        </Field>
-        <Field label="Dicatat sebagai" error={err("income_account_id")}>
-          {(p) => (
-            <AccountSelect {...p} required accounts={accounts.data} type="income" value={incomeAccount} onChange={(id) => set("income_account_id", id)} />
-          )}
-        </Field>
-        <Field label="No. referensi" error={err("reference")} hint="Opsional, misalnya nomor transfer.">
+      </div>
+      <FileField label="Bukti bayar" hint="Opsional. Foto atau PDF, maksimal 10 MB." error={err("proof")} file={proof} onChange={setProof} />
+
+      <MoreFields
+        summary={[cashName && `masuk ke ${cashName}`, incomeName].filter(Boolean).join(" · ")}
+        open={!!(err("cash_account_id") || err("income_account_id") || err("reference") || err("notes"))}
+      >
+        <FieldRow>
+          <Field label="Masuk ke" error={err("cash_account_id")} hint="Kas atau rekening yang menerima uang.">
+            {(p) => <AccountSelect {...p} required accounts={accounts.data} type="cash" value={cashAccount} onChange={(id) => set("cash_account_id", id)} />}
+          </Field>
+          <Field label="Jenis pemasukan" error={err("income_account_id")}>
+            {(p) => (
+              <AccountSelect {...p} required accounts={accounts.data} type="income" value={incomeAccount} onChange={(id) => set("income_account_id", id)} />
+            )}
+          </Field>
+        </FieldRow>
+        <Field label="No. referensi" optional error={err("reference")} hint="Misalnya nomor transfer.">
           {(p) => <Input {...p} maxLength={100} value={form.reference} onChange={(e) => set("reference", e.target.value)} />}
         </Field>
-      </div>
-      <FileField
-        label="Bukti bayar"
-        hint="Opsional. Foto struk atau PDF, maksimal 10 MB. Hanya bisa dibuka anggota tim."
-        error={err("proof")}
-        file={proof}
-        onChange={setProof}
-      />
-      <Field label="Catatan" error={err("notes")}>
-        {(p) => <Textarea {...p} rows={2} maxLength={2000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
-      </Field>
+        <Field label="Catatan" optional error={err("notes")}>
+          {(p) => <Textarea {...p} rows={2} maxLength={2000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
+        </Field>
+      </MoreFields>
       <div className="flex justify-end gap-2 border-t border-line pt-4">
         <Button variant="ghost" onClick={onDone}>
           Batal

@@ -1,9 +1,10 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/components/ui/cn";
-import { Card, CardHeader } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
+import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/format";
@@ -59,8 +60,8 @@ export function EditorSkeleton() {
   return (
     <div className="space-y-4">
       <Skeleton className="h-7 w-64" />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Skeleton className="h-[28rem] w-full" />
+      <div className="max-w-5xl space-y-5">
+        <Skeleton className="h-48 w-full" />
         <Skeleton className="h-72 w-full" />
       </div>
     </div>
@@ -76,60 +77,83 @@ export function TotalRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ItemsEditor({
+/*
+ * Tabel item: satu baris per item (Uraian · Jumlah · Satuan · Harga satuan · Subtotal).
+ * Di HP setiap baris menjadi tumpukan kecil karena kolomnya tidak muat.
+ */
+const COLS = "md:grid md:grid-cols-[minmax(0,1fr)_4.5rem_6.5rem_8.5rem_8.5rem_2.25rem] md:items-center md:gap-2";
+
+/**
+ * Rincian harga dalam satu kartu: tabel item, lalu "Tambah item" di kiri dan total di kanan.
+ * Diskon dan pajak tersembunyi sampai diminta ("+ Diskon", "+ Pajak").
+ */
+export function ItemsSection({
+  title,
   items,
-  lines,
-  errorFor,
-  onChange,
-  onMove,
-  onRemove,
+  pricing,
+  totals,
+  errorFor: err,
+  onItems,
+  onPricing,
 }: {
+  title: string;
   items: ItemRow[];
-  lines: number[];
-  errorFor: (index: number, field: string) => string | undefined;
-  onChange: (key: string, patch: Partial<ItemRow>) => void;
-  onMove: (index: number, delta: number) => void;
-  onRemove: (key: string) => void;
+  pricing: Pricing;
+  totals: ReturnType<typeof previewTotals>;
+  errorFor: (field: string) => string | undefined;
+  onItems: (items: ItemRow[]) => void;
+  onPricing: (patch: Partial<Pricing>) => void;
 }) {
   const listId = useId();
-  const label = "mb-1 block text-xs text-ink-muted";
+  const [discountOpen, setDiscountOpen] = useState(Number(pricing.discount_value) > 0);
+  const showDiscount = discountOpen || !!err("discount_value");
+  const setPricing = <K extends keyof Pricing>(key: K, value: Pricing[K]) => onPricing({ [key]: value } as Partial<Pricing>);
+  const setItem = (key: string, patch: Partial<ItemRow>) => onItems(items.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  const mobileLabel = "mb-1 block text-xs text-ink-muted md:hidden";
+  const head = "py-2 text-xs font-medium text-ink-muted";
+
   return (
-    <div>
+    <section className="rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-raised)]">
+      <h2 className="px-5 pt-4 pb-3 text-sm font-semibold text-ink">{title}</h2>
       <datalist id={listId}>
         {UNITS.map((unit) => (
           <option key={unit} value={unit} />
         ))}
       </datalist>
-      <ol className="divide-y divide-line">
+
+      <div className={cn("hidden border-y border-line bg-panel/60 px-5", COLS)} aria-hidden>
+        <span className={head}>Uraian</span>
+        <span className={cn(head, "text-right")}>Jumlah</span>
+        <span className={head}>Satuan</span>
+        <span className={cn(head, "text-right")}>Harga satuan (Rp)</span>
+        <span className={cn(head, "text-right")}>Subtotal</span>
+        <span />
+      </div>
+
+      <ol className="divide-y divide-line border-t border-line md:border-t-0">
         {items.map((row, index) => {
-          const fieldError = (field: string) => errorFor(index, field);
-          const actions = (
-            <>
-              <IconButton icon="arrowUp" label="Pindah ke atas" disabled={index === 0} onClick={() => onMove(index, -1)} />
-              <IconButton icon="arrowDown" label="Pindah ke bawah" disabled={index === items.length - 1} onClick={() => onMove(index, 1)} />
-              <IconButton icon="trash" tone="danger" label="Hapus item" disabled={items.length === 1} onClick={() => onRemove(row.key)} />
-            </>
-          );
+          const fieldError = (field: string) => err(`items.${index}.${field}`);
           const rowErrors = ["description", "quantity", "unit", "unit_price"].map(fieldError).filter(Boolean);
+          const remove = items.length > 1 && (
+            <IconButton icon="trash" tone="danger" label={`Hapus item ${index + 1}`} onClick={() => onItems(items.filter((r) => r.key !== row.key))} />
+          );
           return (
-            <li key={row.key} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 px-5 py-4">
-              <span className="pt-2 text-sm font-medium text-ink-muted tabular-nums">{index + 1}</span>
-              <div className="min-w-0 space-y-2.5">
-                <div className="flex items-start gap-1">
+            <li key={row.key} className="px-5 py-3">
+              <div className={cn("space-y-2 md:space-y-0", COLS)}>
+                <label className="block">
+                  <span className={mobileLabel}>Uraian item {index + 1}</span>
                   <Input
                     aria-label={`Uraian item ${index + 1}`}
                     aria-invalid={!!fieldError("description")}
-                    className="flex-1"
                     maxLength={500}
-                    placeholder="Uraian pekerjaan, contoh: Pengeboran sumur dalam"
+                    placeholder="Contoh: Pengeboran sumur dalam"
                     value={row.description}
-                    onChange={(e) => onChange(row.key, { description: e.target.value })}
+                    onChange={(e) => setItem(row.key, { description: e.target.value })}
                   />
-                  <div className="hidden shrink-0 sm:flex">{actions}</div>
-                </div>
-                <div className="grid grid-cols-[minmax(0,4.5rem)_minmax(0,1fr)_minmax(0,1.4fr)] gap-2 sm:grid-cols-[6rem_8rem_10rem_minmax(0,1fr)] sm:items-end">
-                  <label>
-                    <span className={label}>Jumlah</span>
+                </label>
+                <div className="grid grid-cols-[minmax(0,4.5rem)_minmax(0,1fr)_minmax(0,1.4fr)] gap-2 md:contents">
+                  <label className="block">
+                    <span className={mobileLabel}>Jumlah</span>
                     <Input
                       aria-label={`Jumlah item ${index + 1}`}
                       aria-invalid={!!fieldError("quantity")}
@@ -139,22 +163,22 @@ export function ItemsEditor({
                       step="any"
                       className="text-right tabular-nums"
                       value={row.quantity}
-                      onChange={(e) => onChange(row.key, { quantity: e.target.value })}
+                      onChange={(e) => setItem(row.key, { quantity: e.target.value })}
                     />
                   </label>
-                  <label>
-                    <span className={label}>Satuan</span>
+                  <label className="block">
+                    <span className={mobileLabel}>Satuan</span>
                     <Input
                       aria-label={`Satuan item ${index + 1}`}
                       list={listId}
                       maxLength={30}
                       placeholder="meter"
                       value={row.unit}
-                      onChange={(e) => onChange(row.key, { unit: e.target.value })}
+                      onChange={(e) => setItem(row.key, { unit: e.target.value })}
                     />
                   </label>
-                  <label>
-                    <span className={label}>Harga satuan (Rp)</span>
+                  <label className="block">
+                    <span className={mobileLabel}>Harga satuan (Rp)</span>
                     <Input
                       aria-label={`Harga satuan item ${index + 1}`}
                       aria-invalid={!!fieldError("unit_price")}
@@ -165,86 +189,79 @@ export function ItemsEditor({
                       placeholder="0"
                       className="text-right tabular-nums"
                       value={row.unit_price}
-                      onChange={(e) => onChange(row.key, { unit_price: e.target.value })}
+                      onChange={(e) => setItem(row.key, { unit_price: e.target.value })}
                     />
                   </label>
-                  <div className="col-span-3 flex items-center justify-between gap-2 sm:col-span-1 sm:block sm:pb-2">
-                    <p className="text-sm sm:text-right">
-                      <span className="mr-1.5 text-xs text-ink-muted sm:mr-0 sm:block">Subtotal</span>
-                      <span className="font-medium text-ink tabular-nums">{formatRupiah(lines[index] ?? 0)}</span>
-                    </p>
-                    <div className="-mr-2 flex sm:hidden">{actions}</div>
-                  </div>
                 </div>
-                {rowErrors.length > 0 && <p className="text-xs text-danger-600">{rowErrors.join(" ")}</p>}
+                <div className="flex items-center justify-between gap-2 md:contents">
+                  <p className="text-sm md:text-right">
+                    <span className="mr-1.5 text-xs text-ink-muted md:hidden">Subtotal</span>
+                    <span className="font-medium text-ink tabular-nums">{formatRupiah(totals.lines[index] ?? 0)}</span>
+                  </p>
+                  <div className="-mr-2 flex justify-end md:mr-0">{remove}</div>
+                </div>
               </div>
+              {rowErrors.length > 0 && <p className="mt-1.5 text-xs text-danger-600">{rowErrors.join(" ")}</p>}
             </li>
           );
         })}
       </ol>
-    </div>
-  );
-}
 
-/** Kartu diskon, pajak, dan total (pratinjau; server menghitung ulang saat simpan). */
-export function PricingCard({
-  value: form,
-  onChange,
-  totals,
-  errorFor: err,
-  children,
-}: {
-  value: Pricing;
-  onChange: (patch: Partial<Pricing>) => void;
-  totals: ReturnType<typeof previewTotals>;
-  errorFor: (field: string) => string | undefined;
-  children?: React.ReactNode;
-}) {
-  const set = <K extends keyof Pricing>(key: K, value: Pricing[K]) => onChange({ [key]: value } as Partial<Pricing>);
-  return (
-    <Card>
-      <CardHeader title="Total" />
-      <div className="space-y-4 p-5">
-        <div className="space-y-1.5">
-          <span className="block text-sm font-medium text-ink">Diskon</span>
-          <div className="flex gap-2">
-            <div className="w-24 shrink-0">
-              <Select aria-label="Jenis diskon" value={form.discount_type} onChange={(e) => set("discount_type", e.target.value as DiscountType)}>
-                <option value="amount">Rp</option>
-                <option value="percent">%</option>
-              </Select>
-            </div>
-            <div className="min-w-0 flex-1">
-              <Input
-                aria-label="Nilai diskon"
-                aria-invalid={!!err("discount_value")}
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={form.discount_type === "percent" ? 100 : undefined}
-                step="any"
-                placeholder="0"
-                value={form.discount_value}
-                onChange={(e) => set("discount_value", e.target.value)}
-              />
-            </div>
-          </div>
-          {err("discount_value") && <p className="text-xs text-danger-600">{err("discount_value")}</p>}
+      <div className="flex flex-col gap-4 border-t border-line px-5 py-4 md:flex-row md:items-start md:justify-between">
+        <div>
+          <Button variant="secondary" size="sm" onClick={() => onItems([...items, newRow()])} disabled={items.length >= 100}>
+            <Icon name="plus" />
+            Tambah item
+          </Button>
+          {err("items") && <p className="mt-2 text-xs text-danger-600">{err("items")}</p>}
         </div>
 
-        <div className="space-y-1.5">
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-[var(--color-brand-500)]"
-              checked={form.tax_enabled}
-              onChange={(e) => set("tax_enabled", e.target.checked)}
-            />
-            Kenakan pajak
-          </label>
-          {form.tax_enabled && (
-            <div className="flex items-center gap-2">
-              <div className="w-24">
+        <dl className="space-y-2 text-sm tabular-nums md:w-80">
+          <TotalRow label="Subtotal" value={formatRupiah(totals.subtotal)} />
+
+          {showDiscount && (
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-ink-muted">Diskon</dt>
+              <dd className="flex items-center gap-1.5">
+                <Select
+                  aria-label="Jenis diskon"
+                  className="w-20!"
+                  value={pricing.discount_type}
+                  onChange={(e) => setPricing("discount_type", e.target.value as DiscountType)}
+                >
+                  <option value="amount">Rp</option>
+                  <option value="percent">%</option>
+                </Select>
+                <Input
+                  aria-label="Nilai diskon"
+                  aria-invalid={!!err("discount_value")}
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={pricing.discount_type === "percent" ? 100 : undefined}
+                  step="any"
+                  placeholder="0"
+                  className="w-28! text-right"
+                  value={pricing.discount_value}
+                  onChange={(e) => setPricing("discount_value", e.target.value)}
+                />
+                <IconButton
+                  icon="close"
+                  label="Hapus diskon"
+                  onClick={() => {
+                    setDiscountOpen(false);
+                    setPricing("discount_value", "");
+                  }}
+                />
+              </dd>
+            </div>
+          )}
+          {err("discount_value") && <p className="text-right text-xs text-danger-600">{err("discount_value")}</p>}
+
+          {pricing.tax_enabled && (
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-ink-muted">Pajak</dt>
+              <dd className="flex items-center gap-1.5">
                 <Input
                   aria-label="Tarif pajak (persen)"
                   aria-invalid={!!err("tax_rate")}
@@ -253,28 +270,40 @@ export function PricingCard({
                   min={0}
                   max={100}
                   step="any"
-                  value={form.tax_rate}
-                  onChange={(e) => set("tax_rate", e.target.value)}
+                  className="w-16! text-right"
+                  value={pricing.tax_rate}
+                  onChange={(e) => setPricing("tax_rate", e.target.value)}
                 />
-              </div>
-              <span className="text-sm text-ink-muted">%, dihitung setelah diskon</span>
+                <span className="text-ink-muted">%</span>
+                <span className="w-24 text-right text-ink">{formatRupiah(totals.tax)}</span>
+                <IconButton icon="close" label="Hapus pajak" onClick={() => setPricing("tax_enabled", false)} />
+              </dd>
             </div>
           )}
-          {err("tax_rate") && <p className="text-xs text-danger-600">{err("tax_rate")}</p>}
-        </div>
+          {err("tax_rate") && <p className="text-right text-xs text-danger-600">{err("tax_rate")}</p>}
 
-        <dl className="space-y-1.5 border-t border-line pt-4 text-sm tabular-nums">
-          <TotalRow label="Subtotal" value={formatRupiah(totals.subtotal)} />
-          {totals.discount > 0 && <TotalRow label="Diskon" value={`-${formatRupiah(totals.discount)}`} />}
-          {form.tax_enabled && <TotalRow label={`Pajak ${form.tax_rate || 0}%`} value={formatRupiah(totals.tax)} />}
+          {(!showDiscount || !pricing.tax_enabled) && (
+            <div className="flex justify-end gap-3 text-xs">
+              {!showDiscount && (
+                <button type="button" className="cursor-pointer font-medium text-brand-600 hover:underline" onClick={() => setDiscountOpen(true)}>
+                  + Diskon
+                </button>
+              )}
+              {!pricing.tax_enabled && (
+                <button type="button" className="cursor-pointer font-medium text-brand-600 hover:underline" onClick={() => setPricing("tax_enabled", true)}>
+                  + Pajak
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2.5">
             <dt className="font-medium text-ink">Total</dt>
             <dd className="text-lg font-semibold text-ink">{formatRupiah(totals.total)}</dd>
           </div>
         </dl>
-        {children}
       </div>
-    </Card>
+    </section>
   );
 }
 

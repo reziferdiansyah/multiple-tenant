@@ -146,3 +146,13 @@ it('lets the finance role record payments but not delete them', function () {
     actingInTenant($finance, $tenant)->deleteJson("/api/v1/backoffice/payments/{$paymentId}")->assertForbidden();
     actingInTenant(addMember($tenant, 'sales'), $tenant)->getJson('/api/v1/backoffice/invoices')->assertForbidden();
 });
+
+it('filters invoices by invoice date range', function () {
+    [$tenant, $owner, $customer] = financeTenant();
+    foreach (['2026-10-05', '2026-12-01', '2026-12-15'] as $date) {
+        actingInTenant($owner, $tenant)->postJson('/api/v1/backoffice/invoices', invoicePayload($customer->id, ['invoice_date' => $date, 'due_date' => null]))->assertCreated();
+    }
+
+    actingInTenant($owner, $tenant)->getJson('/api/v1/backoffice/invoices?date_from=2026-12-01&date_to=2026-12-31')->assertJsonCount(2, 'data');
+    actingInTenant($owner, $tenant)->getJson('/api/v1/backoffice/invoices?date_to=2026-11-30')->assertJsonCount(1, 'data');
+});

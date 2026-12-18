@@ -43,6 +43,8 @@ class QuotationController extends Controller
                     ->orWhereHas('customer', fn ($query) => $query->where('name', 'like', "%{$search}%"));
             }))
             ->when($request->query('customer_id'), fn ($query, $id) => $query->where('customer_id', $id))
+            ->when($request->query('date_from'), fn ($query, $date) => $query->whereDate('quotation_date', '>=', $date))
+            ->when($request->query('date_to'), fn ($query, $date) => $query->whereDate('quotation_date', '<=', $date))
             ->when($status === 'expired', fn ($query) => $query->where('status', 'sent')->whereDate('valid_until', '<', $today))
             ->when($status === 'sent', fn ($query) => $query->where('status', 'sent')->where(fn ($query) => $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', $today)))
             ->when(in_array($status, ['draft', 'approved', 'rejected'], true), fn ($query) => $query->where('status', $status))

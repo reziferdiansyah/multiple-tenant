@@ -43,9 +43,16 @@ export function useCustomer(id: number | null) {
   });
 }
 
-export function useQuotations(params: { search?: string; status?: "" | QuotationDisplayStatus; page?: number }) {
+export function useQuotations(params: { search?: string; status?: "" | QuotationDisplayStatus; range?: { from: string; to: string }; page?: number }) {
   const api = useTenantApi();
-  const query = new URLSearchParams({ search: params.search ?? "", status: params.status ?? "", page: String(params.page ?? 1), per_page: "20" });
+  const query = new URLSearchParams({
+    search: params.search ?? "",
+    status: params.status ?? "",
+    date_from: params.range?.from ?? "",
+    date_to: params.range?.to ?? "",
+    page: String(params.page ?? 1),
+    per_page: "20",
+  });
   return useQuery({
     queryKey: api.key("quotations", query.toString()),
     queryFn: () => api.fetch<Paginated<Quotation>>(`/backoffice/quotations?${query}`),

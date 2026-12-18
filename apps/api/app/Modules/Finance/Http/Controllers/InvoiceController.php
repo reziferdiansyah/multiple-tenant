@@ -38,6 +38,8 @@ class InvoiceController extends Controller
             }))
             ->when($request->query('customer_id'), fn ($query, $id) => $query->where('customer_id', $id))
             ->when($request->query('project_id'), fn ($query, $id) => $query->where('project_id', $id))
+            ->when($request->query('date_from'), fn ($query, $date) => $query->whereDate('invoice_date', '>=', $date))
+            ->when($request->query('date_to'), fn ($query, $date) => $query->whereDate('invoice_date', '<=', $date))
             ->when($status === 'unpaid', fn ($query) => $query->whereIn('status', ['issued', 'partial']))
             ->when($status === 'overdue', fn ($query) => $query->whereIn('status', ['issued', 'partial'])->whereDate('due_date', '<', $today))
             ->when(in_array($status, ['draft', 'issued', 'partial', 'paid', 'cancelled'], true), fn ($query) => $query->where('status', $status))

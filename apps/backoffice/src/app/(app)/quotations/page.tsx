@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RequirePermission } from "@/components/layout/require-permission";
 import { ButtonLink } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -12,6 +13,7 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { formatRupiah, QUOTATION_STATUS, useQuotations } from "@/features/sales/api";
 import { QuotationStatusBadge } from "@/features/sales/status";
 import { errorMessage, formatDate } from "@/lib/format";
+import type { DateRange } from "@/features/finance/api";
 import { useSession } from "@/lib/session";
 import type { Quotation, QuotationDisplayStatus } from "@/lib/types";
 
@@ -32,10 +34,11 @@ function Quotations() {
   const { can } = useSession();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"" | QuotationDisplayStatus>("");
+  const [range, setRange] = useState<DateRange>({ from: "", to: "" });
   const [page, setPage] = useState(1);
-  const quotations = useQuotations({ search: search.trim(), status, page });
+  const quotations = useQuotations({ search: search.trim(), status, range, page });
   const rows = quotations.data?.data ?? [];
-  const filtered = search.trim() !== "" || status !== "";
+  const filtered = search.trim() !== "" || status !== "" || range.from !== "" || range.to !== "";
 
   return (
     <>
@@ -55,6 +58,7 @@ function Quotations() {
         toolbar={
           <>
             <SearchInput label="Cari penawaran" placeholder="Cari nomor, perihal, atau customer" value={search} onChange={(v) => (setSearch(v), setPage(1))} />
+            <DateRangePicker value={range} onChange={(v) => (setRange(v), setPage(1))} />
             <SegmentedFilter label="Status penawaran" options={filters} value={status} onChange={(v) => (setStatus(v), setPage(1))} />
           </>
         }
@@ -68,7 +72,7 @@ function Quotations() {
         ) : rows.length === 0 ? (
           <EmptyState
             title={filtered ? "Tidak ada penawaran yang cocok" : "Belum ada penawaran"}
-            description={filtered ? "Coba kata kunci atau status lain." : "Buat penawaran harga, unduh sebagai PDF, lalu kirim ke customer."}
+            description={filtered ? "Coba kata kunci, status, atau tanggal lain." : "Buat penawaran harga, unduh sebagai PDF, lalu kirim ke customer."}
             action={
               !filtered &&
               can("quotations.create") && (

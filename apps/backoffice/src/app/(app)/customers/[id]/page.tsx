@@ -7,6 +7,7 @@ import { RequirePermission } from "@/components/layout/require-permission";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert, Card, CardHeader, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { FieldRow, FormActions, FormLayout, FormSection, MoreFields } from "@/components/ui/form-layout";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -108,6 +109,9 @@ function CustomerEditor({ customer }: { customer: Customer | null }) {
   // Sumber nonaktif tetap tampil jika sedang dipakai customer ini.
   const sourceOptions = (sources.data ?? []).filter((s) => s.is_active || String(s.id) === form.lead_source_id);
   const wa = whatsappUrl(customer?.whatsapp);
+  const moreKeys = ["phone", "email", "company_name", "contact_channel", "lead_source_detail"] as const;
+  const moreFilled = moreKeys.some((key) => !!customer?.[key]);
+  const moreErrors = moreKeys.some((key) => !!err(key));
 
   return (
     <form
@@ -118,7 +122,8 @@ function CustomerEditor({ customer }: { customer: Customer | null }) {
             toast.success(customer ? "Perubahan customer disimpan" : "Customer ditambahkan", result.data.customer_number);
             if (!customer) router.replace(`/customers/${result.data.id}`);
           },
-          onError: (e) => toast.error("Customer belum tersimpan", e instanceof ApiError && e.status === 422 ? "Periksa kembali isian yang ditandai merah." : errorMessage(e)),
+          onError: (e) =>
+            toast.error("Customer belum tersimpan", e instanceof ApiError && e.status === 422 ? "Periksa kembali isian yang ditandai merah." : errorMessage(e)),
         });
       }}
     >
@@ -137,84 +142,74 @@ function CustomerEditor({ customer }: { customer: Customer | null }) {
         }
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <FormLayout aside={customer && <History customer={customer} />}>
         <fieldset disabled={readOnly} className="min-w-0 space-y-5">
-          <Card>
-            <CardHeader title="Data customer" icon="user" />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Field label="Nama" error={err("name")}>
-                  {(p) => <Input {...p} required maxLength={150} placeholder="Pak Budi" value={form.name} onChange={(e) => set("name", e.target.value)} />}
-                </Field>
-              </div>
+          <FormSection>
+            <Field label="Nama" error={err("name")}>
+              {(p) => <Input {...p} required maxLength={150} placeholder="Pak Budi" value={form.name} onChange={(e) => set("name", e.target.value)} />}
+            </Field>
+            <FieldRow>
               <Field label="Nomor WhatsApp" error={err("whatsapp")}>
-                {(p) => <Input {...p} inputMode="tel" maxLength={30} placeholder="0812-3456-7890" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} />}
+                {(p) => (
+                  <Input
+                    {...p}
+                    inputMode="tel"
+                    maxLength={30}
+                    placeholder="0812-3456-7890"
+                    value={form.whatsapp}
+                    onChange={(e) => set("whatsapp", e.target.value)}
+                  />
+                )}
               </Field>
-              <Field label="Telepon lain" error={err("phone")} hint="Jika berbeda dari WhatsApp.">
-                {(p) => <Input {...p} inputMode="tel" maxLength={30} value={form.phone} onChange={(e) => set("phone", e.target.value)} />}
+              <Field label="Status" error={err("status")} hint={CUSTOMER_STATUS[form.status].hint}>
+                {(p) => (
+                  <Select {...p} value={form.status} onChange={(e) => set("status", e.target.value as CustomerStatus)}>
+                    {(Object.keys(CUSTOMER_STATUS) as CustomerStatus[]).map((s) => (
+                      <option key={s} value={s}>
+                        {CUSTOMER_STATUS[s].label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
               </Field>
-              <Field label="Email" error={err("email")}>
-                {(p) => <Input {...p} type="email" maxLength={150} value={form.email} onChange={(e) => set("email", e.target.value)} />}
-              </Field>
-              <Field label="Nama perusahaan" error={err("company_name")} hint="Isi jika customer mewakili perusahaan atau instansi.">
+            </FieldRow>
+            <Field label="Alamat" optional error={err("address")}>
+              {(p) => <Textarea {...p} rows={2} className="min-h-0!" maxLength={1000} value={form.address} onChange={(e) => set("address", e.target.value)} />}
+            </Field>
+            <Field label="Tahu usaha Anda dari mana?" optional error={err("lead_source_id")}>
+              {(p) => (
+                <Select {...p} value={form.lead_source_id} onChange={(e) => set("lead_source_id", e.target.value)}>
+                  <option value="">Belum tahu</option>
+                  {sourceOptions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Catatan" optional error={err("notes")} hint="Kebutuhan atau hal penting dari percakapan.">
+              {(p) => <Textarea {...p} rows={3} maxLength={5000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
+            </Field>
+            {customer?.converted_at && <p className="text-xs text-ink-muted">Menjadi customer sejak {formatDate(customer.converted_at)}.</p>}
+
+            <MoreFields summary="email, telepon lain, perusahaan" open={moreFilled || moreErrors}>
+              <FieldRow>
+                <Field label="Telepon lain" error={err("phone")}>
+                  {(p) => <Input {...p} inputMode="tel" maxLength={30} value={form.phone} onChange={(e) => set("phone", e.target.value)} />}
+                </Field>
+                <Field label="Email" error={err("email")}>
+                  {(p) => <Input {...p} type="email" maxLength={150} value={form.email} onChange={(e) => set("email", e.target.value)} />}
+                </Field>
+              </FieldRow>
+              <Field label="Nama perusahaan" error={err("company_name")} hint="Bila customer mewakili perusahaan atau instansi.">
                 {(p) => <Input {...p} maxLength={150} value={form.company_name} onChange={(e) => set("company_name", e.target.value)} />}
               </Field>
-              <div className="sm:col-span-2">
-                <Field label="Alamat" error={err("address")} hint="Alamat lokasi pekerjaan atau alamat penagihan.">
-                  {(p) => <Textarea {...p} rows={3} maxLength={1000} value={form.address} onChange={(e) => set("address", e.target.value)} />}
-                </Field>
-              </div>
-              <div className="sm:col-span-2">
-                <Field label="Catatan" error={err("notes")} hint="Kebutuhan, kondisi lokasi, atau hal penting dari percakapan.">
-                  {(p) => <Textarea {...p} rows={4} maxLength={5000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
-                </Field>
-              </div>
-            </div>
-          </Card>
-        </fieldset>
-
-        <div className="space-y-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-          <fieldset disabled={readOnly} className="space-y-5">
-            <Card>
-              <CardHeader title="Status" />
-              <div className="space-y-4 p-5">
-                <Field label="Status customer" error={err("status")} hint={CUSTOMER_STATUS[form.status].hint}>
-                  {(p) => (
-                    <Select {...p} value={form.status} onChange={(e) => set("status", e.target.value as CustomerStatus)}>
-                      {(Object.keys(CUSTOMER_STATUS) as CustomerStatus[]).map((s) => (
-                        <option key={s} value={s}>
-                          {CUSTOMER_STATUS[s].label}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-                {customer?.converted_at && <p className="text-xs text-ink-muted">Menjadi customer sejak {formatDate(customer.converted_at)}.</p>}
-              </div>
-            </Card>
-
-            <Card>
-              <CardHeader title="Asal customer" />
-              <div className="space-y-4 p-5">
-                <Field label="Sumber lead" error={err("lead_source_id")} hint="Dari mana pertama kali mengenal usaha Anda.">
-                  {(p) => (
-                    <Select {...p} value={form.lead_source_id} onChange={(e) => set("lead_source_id", e.target.value)}>
-                      <option value="">Belum diketahui</option>
-                      {sourceOptions.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-                <Field label="Keterangan sumber" error={err("lead_source_detail")} hint="Contoh: nama yang mereferensikan, atau iklan yang dilihat.">
-                  {(p) => <Input {...p} maxLength={255} value={form.lead_source_detail} onChange={(e) => set("lead_source_detail", e.target.value)} />}
-                </Field>
-                <Field label="Menghubungi lewat" error={err("contact_channel")}>
+              <FieldRow>
+                <Field label="Pertama menghubungi lewat" error={err("contact_channel")}>
                   {(p) => (
                     <Select {...p} value={form.contact_channel} onChange={(e) => set("contact_channel", e.target.value as Form["contact_channel"])}>
-                      <option value="">Belum diketahui</option>
+                      <option value="">Belum tahu</option>
                       {(Object.keys(CONTACT_CHANNELS) as ContactChannel[]).map((c) => (
                         <option key={c} value={c}>
                           {CONTACT_CHANNELS[c]}
@@ -223,19 +218,25 @@ function CustomerEditor({ customer }: { customer: Customer | null }) {
                     </Select>
                   )}
                 </Field>
-              </div>
-            </Card>
-          </fieldset>
+                <Field label="Keterangan asal" error={err("lead_source_detail")} hint="Misalnya nama yang mereferensikan.">
+                  {(p) => <Input {...p} maxLength={255} value={form.lead_source_detail} onChange={(e) => set("lead_source_detail", e.target.value)} />}
+                </Field>
+              </FieldRow>
+            </MoreFields>
+          </FormSection>
+        </fieldset>
 
-          {!readOnly && (
-            <Button type="submit" className="w-full" loading={save.isPending}>
-              {customer ? "Simpan perubahan" : "Tambah customer"}
+        {!readOnly && (
+          <FormActions>
+            <Button type="submit" loading={save.isPending}>
+              {customer ? "Simpan perubahan" : "Simpan customer"}
             </Button>
-          )}
-
-          {customer && <History customer={customer} />}
-        </div>
-      </div>
+            <ButtonLink href="/customers" variant="ghost">
+              Batal
+            </ButtonLink>
+          </FormActions>
+        )}
+      </FormLayout>
     </form>
   );
 }
@@ -290,7 +291,15 @@ function History({ customer }: { customer: Customer }) {
   );
 }
 
-function HistoryList({ title, empty, items }: { title: string; empty: string; items: { href: string; title: string; meta: string; badge: React.ReactNode }[] }) {
+function HistoryList({
+  title,
+  empty,
+  items,
+}: {
+  title: string;
+  empty: string;
+  items: { href: string; title: string; meta: string; badge: React.ReactNode }[];
+}) {
   return (
     <div className="px-5 py-4">
       <h3 className="mb-2 text-xs font-medium text-ink-muted">{title}</h3>

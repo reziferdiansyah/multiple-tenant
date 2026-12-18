@@ -24,7 +24,15 @@ export function useAccounts(enabled = true) {
 export type InvoiceFilter = "" | InvoiceDisplayStatus | "unpaid";
 
 export function useInvoices(
-  params: { search?: string; status?: InvoiceFilter; customerId?: number | null; projectId?: number | null; page?: number; perPage?: number },
+  params: {
+    search?: string;
+    status?: InvoiceFilter;
+    customerId?: number | null;
+    projectId?: number | null;
+    range?: DateRange;
+    page?: number;
+    perPage?: number;
+  },
   enabled = true,
 ) {
   const api = useTenantApi();
@@ -33,6 +41,8 @@ export function useInvoices(
     status: params.status,
     customer_id: params.customerId,
     project_id: params.projectId,
+    date_from: params.range?.from,
+    date_to: params.range?.to,
     page: params.page ?? 1,
     per_page: params.perPage ?? 20,
   });
@@ -133,11 +143,6 @@ export const ACCOUNT_TYPES: Record<AccountType, { label: string; hint: string }>
   income: { label: "Pendapatan", hint: "Jenis uang masuk saat customer membayar invoice." },
   expense: { label: "Biaya", hint: "Pos pengeluaran, misalnya Bensin & Solar atau Upah Pekerja." },
 };
-
-/** "Kas Tunai" atau "5-103 · Bensin & Solar". */
-export function accountLabel(account: Pick<Account, "code" | "name">): string {
-  return account.code ? `${account.code} · ${account.name}` : account.name;
-}
 
 /** Rentang bawaan filter: bulan ini. */
 export function thisMonth(): DateRange {

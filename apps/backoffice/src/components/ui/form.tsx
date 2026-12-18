@@ -10,11 +10,13 @@ type FieldProps = {
   label: string;
   error?: string;
   hint?: string;
+  /** Tampilkan tanda "opsional" kecil di samping label. */
+  optional?: boolean;
   children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string }) => React.ReactNode;
 };
 
 /** Label + kontrol + pesan error/hint, dengan id dan aria yang terhubung. */
-export function Field({ label, error, hint, children }: FieldProps) {
+export function Field({ label, error, hint, optional, children }: FieldProps) {
   const id = useId();
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
@@ -22,6 +24,7 @@ export function Field({ label, error, hint, children }: FieldProps) {
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium text-ink">
         {label}
+        {optional && <span className="ml-1.5 text-xs font-normal text-ink-faint">opsional</span>}
       </label>
       {children({ id, "aria-invalid": !!error, "aria-describedby": describedBy })}
       {error ? (

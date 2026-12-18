@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { RequirePermission } from "@/components/layout/require-permission";
 import { ButtonLink } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
@@ -12,8 +13,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ListPanel, Pagination, SearchInput } from "@/components/ui/list";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
-import { accountLabel, thisMonth, useAccounts, useExpenses, type DateRange } from "@/features/finance/api";
-import { DateRangeFilter } from "@/features/finance/date-range";
+import { thisMonth, useAccounts, useExpenses, type DateRange } from "@/features/finance/api";
 import { formatRupiah, useProject } from "@/features/sales/api";
 import { errorMessage, formatDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -78,7 +78,7 @@ function Expenses() {
           <div className="flex w-full flex-col gap-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SearchInput label="Cari pengeluaran" placeholder="Cari keterangan, penerima, atau nomor" value={search} onChange={reset(setSearch)} />
-              <DateRangeFilter value={range} onChange={reset(setRange)} />
+              <DateRangePicker value={range} onChange={reset(setRange)} />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Select
@@ -92,7 +92,7 @@ function Expenses() {
                   ?.filter((a) => a.type === "expense")
                   .map((a) => (
                     <option key={a.id} value={a.id}>
-                      {accountLabel(a)}
+                      {a.name}
                     </option>
                   ))}
               </Select>

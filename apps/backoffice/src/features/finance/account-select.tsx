@@ -2,7 +2,6 @@
 
 import { Select } from "@/components/ui/form";
 import type { Account, AccountType } from "@/lib/types";
-import { accountLabel } from "./api";
 
 /**
  * Pilihan akun satu jenis. Akun nonaktif disembunyikan, kecuali yang sedang terpilih
@@ -28,7 +27,7 @@ export function AccountSelect({
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((account) => (
         <option key={account.id} value={account.id}>
-          {accountLabel(account)}
+          {account.name}
           {!account.is_active ? " (nonaktif)" : ""}
         </option>
       ))}

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { RequirePermission } from "@/components/layout/require-permission";
-import { Button } from "@/components/ui/button";
-import { Alert, Card, CardHeader, PageHeader } from "@/components/ui/feedback";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Alert, Card, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { FieldRow, FormActions, FormLayout, FormSection, MoreFields } from "@/components/ui/form-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
@@ -115,6 +116,7 @@ function ProjectEditor({ project }: { project: Project | null }) {
   const remove = useTenantMutation((api, id: number) => api.fetch(`/backoffice/projects/${id}`, { method: "DELETE" }));
   const error = save.error instanceof ApiError ? save.error : null;
   const err = (field: string) => error?.field(field);
+  const moreFilled = !!(project?.description || project?.notes);
 
   return (
     <>
@@ -134,60 +136,98 @@ function ProjectEditor({ project }: { project: Project | null }) {
       >
         <PageHeader title={project ? project.name : "Tambah proyek"} backHref="/projects" badge={project && <ProjectStatusBadge status={project.status} />} />
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <FormLayout
+          aside={
+            project && (
+              <>
+                {project.quotation && (
+                  <Card>
+                    <div className="px-5 py-4 text-sm">
+                      <p className="text-xs font-medium text-ink-muted">Dari penawaran</p>
+                      <Link href={`/quotations/${project.quotation.id}`} className="mt-1 inline-block font-medium text-ink hover:underline">
+                        {project.quotation.quotation_number}
+                      </Link>
+                      <p className="text-ink-muted tabular-nums">{formatRupiah(project.quotation.total)}</p>
+                    </div>
+                  </Card>
+                )}
+                <ProjectFinanceCard project={project} />
+              </>
+            )
+          }
+        >
           <fieldset disabled={readOnly} className="min-w-0 space-y-5">
-            <Card>
-              <CardHeader title="Data proyek" icon="tool" description={project?.project_number} />
-              <div className="grid gap-4 p-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <CustomerPicker
-                    value={form.customer}
-                    onChange={(c) => set("customer", c)}
-                    error={err("customer_id")}
-                    disabled={readOnly || fromQuotation}
-                    canCreate={can("customers.create")}
-                  />
-                  {fromQuotation && <p className="mt-1.5 text-xs text-ink-muted">Customer mengikuti penawaran asal.</p>}
-                </div>
-                <div className="sm:col-span-2">
-                  <Field label="Nama proyek" error={err("name")}>
-                    {(p) => (
-                      <Input
-                        {...p}
-                        required
-                        maxLength={200}
-                        placeholder="Sumur bor 80 meter rumah Pak Budi"
-                        value={form.name}
-                        onChange={(e) => set("name", e.target.value)}
-                      />
-                    )}
-                  </Field>
-                </div>
-                <div className="sm:col-span-2">
-                  <Field label="Lokasi" error={err("location")} hint="Alamat atau patokan lokasi pekerjaan.">
-                    {(p) => <Input {...p} maxLength={255} value={form.location} onChange={(e) => set("location", e.target.value)} />}
-                  </Field>
-                </div>
-                <div className="sm:col-span-2">
-                  <Field label="Lingkup pekerjaan" error={err("description")}>
-                    {(p) => <Textarea {...p} rows={4} maxLength={5000} value={form.description} onChange={(e) => set("description", e.target.value)} />}
-                  </Field>
-                </div>
-                <div className="sm:col-span-2">
-                  <Field label="Catatan internal" error={err("notes")} hint="Tidak dibagikan ke customer.">
-                    {(p) => <Textarea {...p} rows={3} maxLength={5000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
-                  </Field>
-                </div>
+            <FormSection>
+              <div>
+                <CustomerPicker
+                  value={form.customer}
+                  onChange={(c) => set("customer", c)}
+                  error={err("customer_id")}
+                  disabled={readOnly || fromQuotation}
+                  canCreate={can("customers.create")}
+                />
+                {fromQuotation && <p className="mt-1.5 text-xs text-ink-muted">Customer mengikuti penawaran asal.</p>}
               </div>
-            </Card>
-
-            <Card>
-              <CardHeader title="Jadwal" icon="calendar" />
-              <div className="grid gap-4 p-5 sm:grid-cols-3">
-                <Field label="Mulai" error={err("start_date")}>
+              <Field label="Nama proyek" error={err("name")}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    required
+                    maxLength={200}
+                    placeholder="Sumur bor 80 meter rumah Pak Budi"
+                    value={form.name}
+                    onChange={(e) => set("name", e.target.value)}
+                  />
+                )}
+              </Field>
+              <FieldRow>
+                <Field
+                  label="Nilai kontrak (Rp)"
+                  error={err("contract_value")}
+                  hint={form.contract_value ? formatRupiah(form.contract_value) : "Harga yang disepakati dengan customer."}
+                >
+                  {(p) => (
+                    <Input
+                      {...p}
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="any"
+                      placeholder="0"
+                      className="tabular-nums"
+                      value={form.contract_value}
+                      onChange={(e) => set("contract_value", e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field label="Status" error={err("status")} hint={STATUS_HINT[form.status]}>
+                  {(p) => (
+                    <Select {...p} value={form.status} onChange={(e) => set("status", e.target.value as ProjectStatus)}>
+                      {(Object.keys(PROJECT_STATUS) as ProjectStatus[]).map((s) => (
+                        <option key={s} value={s}>
+                          {PROJECT_STATUS[s]}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              </FieldRow>
+              <Field label="Lokasi" optional error={err("location")}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    maxLength={255}
+                    placeholder="Alamat atau patokan lokasi"
+                    value={form.location}
+                    onChange={(e) => set("location", e.target.value)}
+                  />
+                )}
+              </Field>
+              <FieldRow>
+                <Field label="Mulai" optional error={err("start_date")}>
                   {(p) => <Input {...p} type="date" value={form.start_date} onChange={(e) => set("start_date", e.target.value)} />}
                 </Field>
-                <Field label="Target selesai" error={err("target_end_date")}>
+                <Field label="Target selesai" optional error={err("target_end_date")}>
                   {(p) => (
                     <Input
                       {...p}
@@ -198,79 +238,40 @@ function ProjectEditor({ project }: { project: Project | null }) {
                     />
                   )}
                 </Field>
-                <Field label="Selesai sebenarnya" error={err("actual_end_date")} hint="Terisi otomatis saat status Selesai.">
+              </FieldRow>
+              {(form.status === "completed" || form.actual_end_date) && (
+                <Field label="Selesai pada" error={err("actual_end_date")} hint="Terisi otomatis saat status Selesai.">
                   {(p) => <Input {...p} type="date" value={form.actual_end_date} onChange={(e) => set("actual_end_date", e.target.value)} />}
                 </Field>
-              </div>
-            </Card>
+              )}
+
+              <MoreFields summary="lingkup pekerjaan, catatan internal" open={moreFilled || !!err("description") || !!err("notes")}>
+                <Field label="Lingkup pekerjaan" error={err("description")}>
+                  {(p) => <Textarea {...p} rows={4} maxLength={5000} value={form.description} onChange={(e) => set("description", e.target.value)} />}
+                </Field>
+                <Field label="Catatan internal" error={err("notes")} hint="Tidak dibagikan ke customer.">
+                  {(p) => <Textarea {...p} rows={3} maxLength={5000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
+                </Field>
+              </MoreFields>
+            </FormSection>
           </fieldset>
 
-          <div className="space-y-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-            <fieldset disabled={readOnly} className="space-y-5">
-              <Card>
-                <CardHeader title="Status dan nilai" />
-                <div className="space-y-4 p-5">
-                  <Field label="Status" error={err("status")} hint={STATUS_HINT[form.status]}>
-                    {(p) => (
-                      <Select {...p} value={form.status} onChange={(e) => set("status", e.target.value as ProjectStatus)}>
-                        {(Object.keys(PROJECT_STATUS) as ProjectStatus[]).map((s) => (
-                          <option key={s} value={s}>
-                            {PROJECT_STATUS[s]}
-                          </option>
-                        ))}
-                      </Select>
-                    )}
-                  </Field>
-                  <Field
-                    label="Nilai kontrak (Rp)"
-                    error={err("contract_value")}
-                    hint={form.contract_value ? formatRupiah(form.contract_value) : "Nilai yang disepakati dengan customer."}
-                  >
-                    {(p) => (
-                      <Input
-                        {...p}
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="any"
-                        className="tabular-nums"
-                        value={form.contract_value}
-                        onChange={(e) => set("contract_value", e.target.value)}
-                      />
-                    )}
-                  </Field>
-                </div>
-              </Card>
-            </fieldset>
-
-            {project?.quotation && (
-              <Card>
-                <div className="px-5 py-4 text-sm">
-                  <p className="text-xs font-medium text-ink-muted">Dari penawaran</p>
-                  <Link href={`/quotations/${project.quotation.id}`} className="mt-1 inline-block font-medium text-ink hover:underline">
-                    {project.quotation.quotation_number}
-                  </Link>
-                  <p className="text-ink-muted tabular-nums">{formatRupiah(project.quotation.total)}</p>
-                </div>
-              </Card>
-            )}
-
-            {project && <ProjectFinanceCard project={project} />}
-
-            {!readOnly && (
-              <div className="space-y-2">
-                <Button type="submit" className="w-full" loading={save.isPending}>
-                  {project ? "Simpan perubahan" : "Tambah proyek"}
+          {!readOnly && (
+            <FormActions>
+              <Button type="submit" loading={save.isPending}>
+                {project ? "Simpan perubahan" : "Simpan proyek"}
+              </Button>
+              <ButtonLink href="/projects" variant="ghost">
+                Batal
+              </ButtonLink>
+              {project && can("projects.delete") && (
+                <Button variant="dangerGhost" className="ml-auto" onClick={() => setRemoving(true)}>
+                  Hapus proyek
                 </Button>
-                {project && can("projects.delete") && (
-                  <Button variant="dangerGhost" className="w-full" onClick={() => setRemoving(true)}>
-                    Hapus proyek
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+              )}
+            </FormActions>
+          )}
+        </FormLayout>
       </form>
 
       {project && (

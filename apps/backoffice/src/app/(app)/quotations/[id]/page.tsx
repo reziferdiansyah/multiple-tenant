@@ -7,6 +7,7 @@ import { RequirePermission } from "@/components/layout/require-permission";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert, Card, CardHeader, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/form";
+import { FieldRow, FormActions, FormLayout, FormSection, MoreFields } from "@/components/ui/form-layout";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
@@ -16,9 +17,7 @@ import { CustomerPicker } from "@/features/sales/customer-picker";
 import {
   DocumentLines,
   EditorSkeleton,
-  ItemsEditor,
-  newRow,
-  PricingCard,
+  ItemsSection,
   TimelineItem,
   rowsFromItems,
   itemsPayload,
@@ -97,14 +96,6 @@ function QuotationForm({ quotation, presetCustomer = null }: { quotation: Quotat
     terms: quotation?.terms ?? "",
   }));
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
-  const setItem = (key: string, patch: Partial<ItemRow>) =>
-    setForm((f) => ({ ...f, items: f.items.map((row) => (row.key === key ? { ...row, ...patch } : row)) }));
-  const moveItem = (index: number, delta: number) =>
-    setForm((f) => {
-      const items = [...f.items];
-      [items[index], items[index + delta]] = [items[index + delta], items[index]];
-      return { ...f, items };
-    });
 
   const totals = previewTotals(form.items, form.discount_type, form.discount_value || "0", form.tax_enabled ? form.tax_rate || "0" : null);
 
@@ -170,101 +161,71 @@ function QuotationForm({ quotation, presetCustomer = null }: { quotation: Quotat
           }
         />
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="min-w-0 space-y-5">
-            <Card>
-              <CardHeader title="Untuk siapa" icon="user" />
-              <div className="grid gap-4 p-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <CustomerPicker value={form.customer} onChange={(c) => set("customer", c)} error={err("customer_id")} canCreate={can("customers.create")} />
-                </div>
-                <div className="sm:col-span-2">
-                  <Field label="Perihal" error={err("title")} hint="Judul singkat pekerjaan, tampil di PDF.">
-                    {(p) => (
-                      <Input
-                        {...p}
-                        required
-                        maxLength={200}
-                        placeholder="Pengeboran sumur 80 meter"
-                        value={form.title}
-                        onChange={(e) => set("title", e.target.value)}
-                      />
-                    )}
-                  </Field>
-                </div>
+        <FormLayout wide>
+          <FormSection>
+            <CustomerPicker value={form.customer} onChange={(c) => set("customer", c)} error={err("customer_id")} canCreate={can("customers.create")} />
+            <Field label="Perihal" error={err("title")} hint="Judul singkat pekerjaan, tampil di PDF.">
+              {(p) => (
+                <Input
+                  {...p}
+                  required
+                  maxLength={200}
+                  placeholder="Pengeboran sumur 80 meter"
+                  value={form.title}
+                  onChange={(e) => set("title", e.target.value)}
+                />
+              )}
+            </Field>
+            <MoreFields
+              label="Tanggal, catatan & syarat"
+              summary={form.valid_until ? `berlaku sampai ${formatDate(form.valid_until)}` : "tanpa batas berlaku"}
+              open={!!(err("quotation_date") || err("valid_until") || err("notes") || err("terms"))}
+            >
+              <FieldRow>
                 <Field label="Tanggal penawaran" error={err("quotation_date")}>
                   {(p) => <Input {...p} type="date" required value={form.quotation_date} onChange={(e) => set("quotation_date", e.target.value)} />}
                 </Field>
-                <Field label="Berlaku sampai" error={err("valid_until")} hint="Kosongkan jika tidak ada batas.">
+                <Field label="Berlaku sampai" optional error={err("valid_until")}>
                   {(p) => <Input {...p} type="date" min={form.quotation_date} value={form.valid_until} onChange={(e) => set("valid_until", e.target.value)} />}
                 </Field>
-              </div>
-            </Card>
+              </FieldRow>
+              <Field label="Catatan untuk customer" optional error={err("notes")} hint="Contoh: harga sudah termasuk pipa casing 4 inci.">
+                {(p) => <Textarea {...p} rows={3} maxLength={5000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
+              </Field>
+              <Field label="Syarat pembayaran" optional error={err("terms")} hint="Contoh: DP 50% sebelum pengerjaan, pelunasan setelah air keluar.">
+                {(p) => <Textarea {...p} rows={3} maxLength={5000} value={form.terms} onChange={(e) => set("terms", e.target.value)} />}
+              </Field>
+            </MoreFields>
+          </FormSection>
 
-            <Card>
-              <CardHeader title="Item pekerjaan" icon="list" description="Jumlah × harga satuan. Total dihitung otomatis." />
-              <ItemsEditor
-                items={form.items}
-                lines={totals.lines}
-                errorFor={(index, field) => err(`items.${index}.${field}`)}
-                onChange={setItem}
-                onMove={moveItem}
-                onRemove={(key) =>
-                  set(
-                    "items",
-                    form.items.filter((row) => row.key !== key),
-                  )
-                }
-              />
-              <div className="border-t border-line px-5 py-3">
-                <Button variant="secondary" size="sm" onClick={() => set("items", [...form.items, newRow()])} disabled={form.items.length >= 100}>
-                  <Icon name="plus" />
-                  Tambah item
-                </Button>
-                {err("items") && <p className="mt-2 text-xs text-danger-600">{err("items")}</p>}
-              </div>
-            </Card>
+          <ItemsSection
+            title="Rincian pekerjaan"
+            items={form.items}
+            pricing={form}
+            totals={totals}
+            errorFor={err}
+            onItems={(items) => set("items", items)}
+            onPricing={(patch) => setForm((f) => ({ ...f, ...patch }))}
+          />
 
-            <Card>
-              <CardHeader title="Catatan untuk customer" />
-              <div className="space-y-4 p-5">
-                <Field label="Catatan" error={err("notes")} hint="Contoh: harga sudah termasuk pipa casing 4 inci.">
-                  {(p) => <Textarea {...p} rows={3} maxLength={5000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
-                </Field>
-                <Field label="Syarat dan ketentuan" error={err("terms")} hint="Contoh: DP 50% sebelum pengerjaan, pelunasan setelah air keluar.">
-                  {(p) => <Textarea {...p} rows={4} maxLength={5000} value={form.terms} onChange={(e) => set("terms", e.target.value)} />}
-                </Field>
-              </div>
-            </Card>
-          </div>
-
-          <div className="space-y-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-            <PricingCard value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} totals={totals} errorFor={err} />
-
-            <div className="space-y-2">
-              <Button type="submit" className="w-full" loading={save.isPending && !sending}>
-                {quotation ? "Simpan draf" : "Simpan sebagai draf"}
+          <FormActions note="Draf masih bisa diubah. Setelah ditandai terkirim, isinya terkunci.">
+            <Button type="submit" loading={save.isPending && !sending}>
+              Simpan draf
+            </Button>
+            <Button variant="secondary" onClick={() => setSending(true)}>
+              <Icon name="send" />
+              Simpan & tandai terkirim
+            </Button>
+            {quotation && can("quotations.delete") && (
+              <Button variant="dangerGhost" onClick={() => setRemoving(true)}>
+                Hapus
               </Button>
-              {quotation && (
-                <Button variant="secondary" className="w-full" onClick={() => setSending(true)}>
-                  <Icon name="send" />
-                  Tandai sudah dikirim
-                </Button>
-              )}
-              {quotation && can("quotations.delete") && (
-                <Button variant="dangerGhost" className="w-full" onClick={() => setRemoving(true)}>
-                  Hapus draf
-                </Button>
-              )}
-            </div>
-            <p className="text-xs leading-relaxed text-ink-muted">
-              Selama masih draf, penawaran bisa diubah kapan saja. Setelah ditandai terkirim, isinya terkunci.
-            </p>
-          </div>
-        </div>
+            )}
+          </FormActions>
+        </FormLayout>
       </form>
 
-      {quotation && (
+      {
         <ConfirmDialog
           open={sending}
           title="Tandai penawaran sudah dikirim?"
@@ -278,15 +239,20 @@ function QuotationForm({ quotation, presetCustomer = null }: { quotation: Quotat
                 onSuccess: () => {
                   toast.success("Penawaran ditandai terkirim", "Kirim PDF-nya ke customer lewat WhatsApp atau email.");
                   setSending(false);
+                  if (!quotation) router.replace(`/quotations/${saved.id}`);
                 },
-                onError: (e) => toast.error("Gagal menandai terkirim", errorMessage(e)),
+                onError: (e) => {
+                  toast.error("Gagal menandai terkirim", `${errorMessage(e)} Drafnya sudah tersimpan.`);
+                  setSending(false);
+                  if (!quotation) router.replace(`/quotations/${saved.id}`);
+                },
               }),
             )
           }
         >
           <p className="text-sm text-ink-muted">Perlu mengubah isinya nanti? Gunakan Duplikat untuk membuat draf baru.</p>
         </ConfirmDialog>
-      )}
+      }
 
       {quotation && (
         <ConfirmDialog

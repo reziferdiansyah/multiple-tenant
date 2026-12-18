@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { RequirePermission } from "@/components/layout/require-permission";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/form";
 import { IconButton } from "@/components/ui/icon-button";
@@ -12,7 +13,6 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
 import { PAYMENT_METHODS, thisMonth, useAccounts, usePayments, type DateRange } from "@/features/finance/api";
-import { DateRangeFilter } from "@/features/finance/date-range";
 import { formatRupiah } from "@/features/sales/api";
 import { ConfirmDialog } from "@/features/sales/confirm";
 import { errorMessage, formatDate } from "@/lib/format";
@@ -53,7 +53,7 @@ function Payments() {
           <div className="flex w-full flex-col gap-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SearchInput label="Cari pembayaran" placeholder="Cari nomor, invoice, customer, atau referensi" value={search} onChange={reset(setSearch)} />
-              <DateRangeFilter value={range} onChange={reset(setRange)} />
+              <DateRangePicker value={range} onChange={reset(setRange)} />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Select aria-label="Cara bayar" className="w-auto!" value={method} onChange={(e) => reset(setMethod)(e.target.value as "" | PaymentMethod)}>

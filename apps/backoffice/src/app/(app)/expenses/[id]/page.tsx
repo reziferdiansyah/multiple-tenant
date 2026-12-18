@@ -3,9 +3,10 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { RequirePermission } from "@/components/layout/require-permission";
-import { Button } from "@/components/ui/button";
-import { Alert, Card, CardHeader, PageHeader } from "@/components/ui/feedback";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Alert, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { FieldRow, FormActions, FormLayout, FormSection, MoreFields } from "@/components/ui/form-layout";
 import { useToast } from "@/components/ui/toast";
 import { useTenantMutation } from "@/features/access/api";
 import { AccountSelect, defaultAccount } from "@/features/finance/account-select";
@@ -121,6 +122,7 @@ function ExpenseForm({ expense, presetProject }: { expense: Expense | null; pres
   }
 
   const amount = Number(form.amount || 0);
+  const cashName = accounts.data?.find((a) => a.id === form.cash_account_id)?.name;
 
   return (
     <>
@@ -130,16 +132,10 @@ function ExpenseForm({ expense, presetProject }: { expense: Expense | null; pres
           backHref={presetProject ? `/expenses?project=${presetProject}` : "/expenses"}
         />
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <FormLayout>
           <fieldset disabled={readOnly} className="min-w-0">
-            <Card>
-              <CardHeader title="Uang keluar" icon="wallet" />
-              <div className="grid gap-4 p-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Field label="Keterangan" error={err("description")} hint="Contoh: Solar mesin bor, upah 3 pekerja hari Senin.">
-                    {(p) => <Input {...p} required maxLength={255} value={form.description} onChange={(e) => set("description", e.target.value)} />}
-                  </Field>
-                </div>
+            <FormSection>
+              <FieldRow>
                 <Field label="Jumlah (Rp)" error={err("amount")} hint={amount > 0 ? formatRupiah(amount) : undefined}>
                   {(p) => (
                     <Input
@@ -149,6 +145,7 @@ function ExpenseForm({ expense, presetProject }: { expense: Expense | null; pres
                       inputMode="decimal"
                       min={0}
                       step="any"
+                      placeholder="0"
                       className="tabular-nums"
                       value={form.amount}
                       onChange={(e) => set("amount", e.target.value)}
@@ -167,7 +164,21 @@ function ExpenseForm({ expense, presetProject }: { expense: Expense | null; pres
                     />
                   )}
                 </Field>
-                <Field label="Pos biaya" error={err("account_id")} hint="Pos baru bisa ditambah di Daftar Akun.">
+              </FieldRow>
+              <Field label="Untuk apa?" error={err("description")}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    required
+                    maxLength={255}
+                    placeholder="Solar mesin bor, upah 3 pekerja hari Senin"
+                    value={form.description}
+                    onChange={(e) => set("description", e.target.value)}
+                  />
+                )}
+              </Field>
+              <FieldRow>
+                <Field label="Pos biaya" error={err("account_id")}>
                   {(p) => (
                     <AccountSelect
                       {...p}
@@ -180,73 +191,84 @@ function ExpenseForm({ expense, presetProject }: { expense: Expense | null; pres
                     />
                   )}
                 </Field>
-                <Field label="Dibayar dari" error={err("cash_account_id")}>
-                  {(p) => (
-                    <AccountSelect
-                      {...p}
-                      required
-                      accounts={accounts.data}
-                      type="cash"
-                      value={form.cash_account_id}
-                      onChange={(id) => set("cash_account_id", id)}
-                    />
-                  )}
+                {can("projects.view") && (projectOptions.length > 0 || form.project_id) ? (
+                  <Field label="Untuk proyek" optional error={err("project_id")}>
+                    {(p) => (
+                      <Select {...p} value={form.project_id ?? ""} onChange={(e) => set("project_id", e.target.value ? Number(e.target.value) : null)}>
+                        <option value="">Bukan untuk proyek</option>
+                        {projectOptions.map((project) => (
+                          <option key={project.id} value={project.id}>
+                            {project.name}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                ) : null}
+              </FieldRow>
+              <FileField
+                label="Foto nota"
+                hint="Opsional. Foto atau PDF, maksimal 10 MB."
+                error={err("attachment")}
+                file={file}
+                current={removeCurrent ? null : expense?.attachment}
+                onChange={setFile}
+                onRemoveCurrent={() => setRemoveCurrent(true)}
+                disabled={readOnly}
+              />
+
+              <MoreFields
+                summary={[cashName && `dibayar dari ${cashName}`, form.paid_to.trim() && `ke ${form.paid_to.trim()}`].filter(Boolean).join(" · ")}
+                open={!!(err("cash_account_id") || err("paid_to") || err("notes")) || !!expense?.notes}
+              >
+                <FieldRow>
+                  <Field label="Dibayar dari" error={err("cash_account_id")} hint="Saldo kas/bank ini akan berkurang.">
+                    {(p) => (
+                      <AccountSelect
+                        {...p}
+                        required
+                        accounts={accounts.data}
+                        type="cash"
+                        value={form.cash_account_id}
+                        onChange={(id) => set("cash_account_id", id)}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Dibayar ke" optional error={err("paid_to")}>
+                    {(p) => (
+                      <Input
+                        {...p}
+                        maxLength={150}
+                        placeholder="Toko, SPBU, atau nama pekerja"
+                        value={form.paid_to}
+                        onChange={(e) => set("paid_to", e.target.value)}
+                      />
+                    )}
+                  </Field>
+                </FieldRow>
+                <Field label="Catatan" optional error={err("notes")}>
+                  {(p) => <Textarea {...p} rows={2} maxLength={2000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
                 </Field>
-                {can("projects.view") && (
-                  <div className="sm:col-span-2">
-                    <Field label="Proyek" error={err("project_id")} hint="Opsional. Pilih agar biaya ini mengurangi laba proyek tersebut.">
-                      {(p) => (
-                        <Select {...p} value={form.project_id ?? ""} onChange={(e) => set("project_id", e.target.value ? Number(e.target.value) : null)}>
-                          <option value="">Bukan untuk proyek tertentu</option>
-                          {projectOptions.map((project) => (
-                            <option key={project.id} value={project.id}>
-                              {project.project_number} · {project.name}
-                            </option>
-                          ))}
-                        </Select>
-                      )}
-                    </Field>
-                  </div>
-                )}
-                <div className="sm:col-span-2">
-                  <Field label="Dibayar ke" error={err("paid_to")} hint="Opsional: toko, SPBU, atau nama pekerja.">
-                    {(p) => <Input {...p} maxLength={150} value={form.paid_to} onChange={(e) => set("paid_to", e.target.value)} />}
-                  </Field>
-                </div>
-                <div className="sm:col-span-2">
-                  <FileField
-                    label="Nota atau kuitansi"
-                    hint="Opsional. Foto atau PDF, maksimal 10 MB. Hanya bisa dibuka anggota tim."
-                    error={err("attachment")}
-                    file={file}
-                    current={removeCurrent ? null : expense?.attachment}
-                    onChange={setFile}
-                    onRemoveCurrent={() => setRemoveCurrent(true)}
-                    disabled={readOnly}
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <Field label="Catatan" error={err("notes")}>
-                    {(p) => <Textarea {...p} rows={2} maxLength={2000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
-                  </Field>
-                </div>
-              </div>
-            </Card>
+              </MoreFields>
+            </FormSection>
           </fieldset>
 
           {!readOnly && (
-            <div className="space-y-2 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-              <Button type="submit" className="w-full" loading={save.isPending}>
+            <FormActions>
+              <Button type="submit" loading={save.isPending}>
                 {expense ? "Simpan perubahan" : "Simpan pengeluaran"}
               </Button>
+              <ButtonLink href={presetProject ? `/expenses?project=${presetProject}` : "/expenses"} variant="ghost">
+                Batal
+              </ButtonLink>
               {expense && can("expenses.delete") && (
-                <Button variant="dangerGhost" className="w-full" onClick={() => setRemoving(true)}>
-                  Hapus pengeluaran
+                <Button variant="dangerGhost" className="ml-auto" onClick={() => setRemoving(true)}>
+                  Hapus
                 </Button>
               )}
-            </div>
+            </FormActions>
           )}
-        </div>
+        </FormLayout>
       </form>
 
       {expense && (

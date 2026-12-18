@@ -147,3 +147,14 @@ it('blocks deleting a customer with quotations', function () {
 
     actingInTenant($owner, $tenant)->deleteJson("/api/v1/backoffice/customers/{$customer->id}")->assertUnprocessable();
 });
+
+it('filters quotations by quotation date range', function () {
+    [$tenant, $owner, $customer] = salesTenant();
+    foreach (['2026-09-10', '2026-12-02'] as $date) {
+        actingInTenant($owner, $tenant)->postJson('/api/v1/backoffice/quotations', quotationPayload($customer->id, ['quotation_date' => $date, 'valid_until' => null]))
+            ->assertCreated();
+    }
+
+    actingInTenant($owner, $tenant)->getJson('/api/v1/backoffice/quotations?date_from=2026-12-01&date_to=2026-12-31')
+        ->assertJsonCount(1, 'data')->assertJsonPath('data.0.quotation_date', '2026-12-02');
+});

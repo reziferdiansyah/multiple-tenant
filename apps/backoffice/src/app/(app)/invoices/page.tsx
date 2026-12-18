@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { RequirePermission } from "@/components/layout/require-permission";
 import { ButtonLink } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { ListPanel, Pagination, SearchInput, SegmentedFilter } from "@/components/ui/list";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
-import { INVOICE_STATUS, type InvoiceFilter, useInvoices } from "@/features/finance/api";
+import { type DateRange, INVOICE_STATUS, type InvoiceFilter, useInvoices } from "@/features/finance/api";
 import { InvoiceStatusBadge } from "@/features/finance/status";
 import { formatRupiah } from "@/features/sales/api";
 import { errorMessage, formatDate } from "@/lib/format";
@@ -37,10 +38,11 @@ function Invoices() {
   const { can } = useSession();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<InvoiceFilter>("");
+  const [range, setRange] = useState<DateRange>({ from: "", to: "" });
   const [page, setPage] = useState(1);
-  const invoices = useInvoices({ search: search.trim(), status, page });
+  const invoices = useInvoices({ search: search.trim(), status, range, page });
   const rows = invoices.data?.data ?? [];
-  const filtered = search.trim() !== "" || status !== "";
+  const filtered = search.trim() !== "" || status !== "" || range.from !== "" || range.to !== "";
 
   return (
     <>
@@ -60,6 +62,7 @@ function Invoices() {
         toolbar={
           <>
             <SearchInput label="Cari invoice" placeholder="Cari nomor, perihal, atau customer" value={search} onChange={(v) => (setSearch(v), setPage(1))} />
+            <DateRangePicker value={range} onChange={(v) => (setRange(v), setPage(1))} />
             <SegmentedFilter label="Status invoice" options={filters} value={status} onChange={(v) => (setStatus(v), setPage(1))} />
           </>
         }
@@ -73,7 +76,9 @@ function Invoices() {
         ) : rows.length === 0 ? (
           <EmptyState
             title={filtered ? "Tidak ada invoice yang cocok" : "Belum ada invoice"}
-            description={filtered ? "Coba kata kunci atau status lain." : "Buat invoice langsung, atau dari halaman proyek agar terhubung ke termin proyeknya."}
+            description={
+              filtered ? "Coba kata kunci, status, atau tanggal lain." : "Buat invoice langsung, atau dari halaman proyek agar terhubung ke termin proyeknya."
+            }
             action={
               !filtered &&
               can("invoices.create") && (

@@ -7,6 +7,7 @@ import { RequirePermission } from "@/components/layout/require-permission";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert, Card, CardHeader, PageHeader } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { FieldRow, FormActions, FormLayout, FormSection, MoreFields } from "@/components/ui/form-layout";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { useToast } from "@/components/ui/toast";
@@ -20,10 +21,9 @@ import { CustomerPicker } from "@/features/sales/customer-picker";
 import {
   DocumentLines,
   EditorSkeleton,
-  ItemsEditor,
+  ItemsSection,
   itemsPayload,
   newRow,
-  PricingCard,
   pricingFrom,
   pricingPayload,
   rowsFromItems,
@@ -130,17 +130,14 @@ function InvoiceForm({
   const { can } = useSession();
   const [issuing, setIssuing] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [form, setForm] = useState<Form>(() => initialForm(invoice, presetProject, presetCustomer));
+  const termsKey = `invoice-terms:${api.tenantId}`;
+  const [form, setForm] = useState<Form>(() => {
+    const initial = initialForm(invoice, presetProject, presetCustomer);
+    // Cara pembayaran jarang berubah: isi dari invoice terakhir yang dibuat di perangkat ini.
+    if (!invoice && typeof window !== "undefined") initial.terms = window.localStorage.getItem(termsKey) ?? "";
+    return initial;
+  });
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
-  const setItem = (key: string, patch: Partial<ItemRow>) =>
-    setForm((f) => ({ ...f, items: f.items.map((row) => (row.key === key ? { ...row, ...patch } : row)) }));
-  const moveItem = (index: number, delta: number) =>
-    setForm((f) => {
-      const items = [...f.items];
-      [items[index], items[index + delta]] = [items[index + delta], items[index]];
-      return { ...f, items };
-    });
-
   const projects = useProjects({ customerId: form.customer?.id, perPage: 100 }, !!form.customer && can("projects.view"));
   const projectOptions = (projects.data?.data ?? []).filter((project) => project.status !== "cancelled" || project.id === form.project_id);
   const project = projectOptions.find((p) => p.id === form.project_id) ?? (presetProject?.id === form.project_id ? presetProject : invoice?.project) ?? null;
@@ -173,6 +170,7 @@ function InvoiceForm({
   function submit(after?: (saved: Invoice) => void) {
     save.mutate(form, {
       onSuccess: (result) => {
+        if (form.terms.trim()) window.localStorage.setItem(termsKey, form.terms.trim());
         if (after) return after(result.data);
         toast.success(invoice ? "Draf invoice disimpan" : "Invoice dibuat", `${result.data.invoice_number} · ${formatRupiah(result.data.total)}`);
         if (!invoice) router.replace(`/invoices/${result.data.id}`);
@@ -211,135 +209,113 @@ function InvoiceForm({
           }
         />
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="min-w-0 space-y-5">
-            <Card>
-              <CardHeader title="Ditagihkan ke" icon="user" />
-              <div className="grid gap-4 p-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <CustomerPicker
-                    value={form.customer}
-                    onChange={(c) => setForm((f) => ({ ...f, customer: c, project_id: null }))}
-                    error={err("customer_id")}
-                    canCreate={can("customers.create")}
-                  />
-                </div>
-                {can("projects.view") && (
-                  <div className="sm:col-span-2">
-                    <Field
-                      label="Proyek"
-                      error={err("project_id")}
-                      hint={
-                        project && finance
-                          ? `Nilai kontrak ${formatRupiah(project.contract_value)} · sudah ditagih ${formatRupiah(finance.invoiced)} · belum ditagih ${formatRupiah(finance.uninvoiced)}`
-                          : "Opsional. Pilih bila invoice ini termin dari sebuah proyek."
-                      }
-                    >
-                      {(p) => (
-                        <Select
-                          {...p}
-                          disabled={!form.customer}
-                          value={form.project_id ?? ""}
-                          onChange={(e) => set("project_id", e.target.value ? Number(e.target.value) : null)}
-                        >
-                          <option value="">{form.customer ? "Tanpa proyek" : "Pilih customer dulu"}</option>
-                          {projectOptions.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.project_number} · {p.name}
-                            </option>
-                          ))}
-                          {project && !projectOptions.some((p) => p.id === project.id) && (
-                            <option value={project.id}>
-                              {project.project_number} · {project.name}
-                            </option>
-                          )}
-                        </Select>
-                      )}
-                    </Field>
-                  </div>
+        <FormLayout wide>
+          <FormSection>
+            <CustomerPicker
+              value={form.customer}
+              onChange={(c) => setForm((f) => ({ ...f, customer: c, project_id: null }))}
+              error={err("customer_id")}
+              canCreate={can("customers.create")}
+            />
+            {can("projects.view") && form.customer && (projectOptions.length > 0 || project) && (
+              <Field
+                label="Untuk proyek"
+                optional
+                error={err("project_id")}
+                hint={
+                  project && finance
+                    ? `Kontrak ${formatRupiah(project.contract_value)} · sudah ditagih ${formatRupiah(finance.invoiced)} · sisa ${formatRupiah(finance.uninvoiced)}`
+                    : "Pilih bila invoice ini termin dari sebuah proyek."
+                }
+              >
+                {(p) => (
+                  <Select {...p} value={form.project_id ?? ""} onChange={(e) => set("project_id", e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">Tanpa proyek</option>
+                    {projectOptions.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                    {project && !projectOptions.some((p) => p.id === project.id) && <option value={project.id}>{project.name}</option>}
+                  </Select>
                 )}
-                <div className="sm:col-span-2">
-                  <Field label="Perihal" error={err("title")} hint="Contoh: Termin 1 (DP 50%) pengeboran sumur.">
-                    {(p) => <Input {...p} required maxLength={200} value={form.title} onChange={(e) => set("title", e.target.value)} />}
-                  </Field>
-                </div>
+              </Field>
+            )}
+            <Field label="Perihal" error={err("title")} hint="Judul singkat, tampil di PDF.">
+              {(p) => (
+                <Input
+                  {...p}
+                  required
+                  maxLength={200}
+                  placeholder="Termin 1 · DP 50% pengeboran sumur"
+                  value={form.title}
+                  onChange={(e) => set("title", e.target.value)}
+                />
+              )}
+            </Field>
+            <MoreFields
+              label="Tanggal & cara pembayaran"
+              summary={[form.due_date ? `jatuh tempo ${formatDate(form.due_date)}` : "tanpa jatuh tempo", !form.terms.trim() && "cara bayar belum diisi"]
+                .filter(Boolean)
+                .join(" · ")}
+              open={!!(err("invoice_date") || err("due_date") || err("notes") || err("terms"))}
+            >
+              <FieldRow>
                 <Field label="Tanggal invoice" error={err("invoice_date")}>
                   {(p) => <Input {...p} type="date" required value={form.invoice_date} onChange={(e) => set("invoice_date", e.target.value)} />}
                 </Field>
-                <Field label="Jatuh tempo" error={err("due_date")} hint="Kosongkan bila tidak ada batas bayar.">
+                <Field label="Jatuh tempo" optional error={err("due_date")}>
                   {(p) => <Input {...p} type="date" min={form.invoice_date} value={form.due_date} onChange={(e) => set("due_date", e.target.value)} />}
                 </Field>
-              </div>
-            </Card>
+              </FieldRow>
+              <Field
+                label="Cara pembayaran"
+                optional
+                error={err("terms")}
+                hint="Contoh: Transfer ke BCA 123-456-7890 a.n. Emod Bor. Diingat untuk invoice berikutnya."
+              >
+                {(p) => <Textarea {...p} rows={2} maxLength={5000} value={form.terms} onChange={(e) => set("terms", e.target.value)} />}
+              </Field>
+              <Field label="Catatan untuk customer" optional error={err("notes")}>
+                {(p) => <Textarea {...p} rows={2} maxLength={5000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
+              </Field>
+            </MoreFields>
+          </FormSection>
 
-            <Card>
-              <CardHeader title="Item tagihan" icon="list" description="Jumlah × harga satuan. Total dihitung otomatis." />
-              <ItemsEditor
-                items={form.items}
-                lines={totals.lines}
-                errorFor={(index, field) => err(`items.${index}.${field}`)}
-                onChange={setItem}
-                onMove={moveItem}
-                onRemove={(key) =>
-                  set(
-                    "items",
-                    form.items.filter((row) => row.key !== key),
-                  )
-                }
-              />
-              <div className="border-t border-line px-5 py-3">
-                <Button variant="secondary" size="sm" onClick={() => set("items", [...form.items, newRow()])} disabled={form.items.length >= 100}>
-                  <Icon name="plus" />
-                  Tambah item
-                </Button>
-                {err("items") && <p className="mt-2 text-xs text-danger-600">{err("items")}</p>}
-              </div>
-            </Card>
+          <ItemsSection
+            title="Yang ditagih"
+            items={form.items}
+            pricing={form}
+            totals={totals}
+            errorFor={err}
+            onItems={(items) => set("items", items)}
+            onPricing={(patch) => setForm((f) => ({ ...f, ...patch }))}
+          />
 
-            <Card>
-              <CardHeader title="Keterangan untuk customer" />
-              <div className="space-y-4 p-5">
-                <Field label="Cara pembayaran" error={err("terms")} hint="Contoh: Transfer ke BCA 123-456-7890 a.n. Emod Bor. Tampil di PDF.">
-                  {(p) => <Textarea {...p} rows={3} maxLength={5000} value={form.terms} onChange={(e) => set("terms", e.target.value)} />}
-                </Field>
-                <Field label="Catatan" error={err("notes")}>
-                  {(p) => <Textarea {...p} rows={2} maxLength={5000} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
-                </Field>
-              </div>
-            </Card>
-          </div>
-
-          <div className="space-y-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-            <PricingCard value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} totals={totals} errorFor={err} />
-
-            <div className="space-y-2">
-              <Button type="submit" className="w-full" loading={save.isPending && !issuing}>
-                {invoice ? "Simpan draf" : "Simpan sebagai draf"}
+          <FormActions note="Setelah diterbitkan, isinya terkunci dan pembayaran bisa dicatat.">
+            {can("invoices.issue") && (
+              <Button onClick={() => setIssuing(true)}>
+                <Icon name="send" />
+                Terbitkan
               </Button>
-              {invoice && can("invoices.issue") && (
-                <Button variant="secondary" className="w-full" onClick={() => setIssuing(true)}>
-                  <Icon name="send" />
-                  Terbitkan invoice
-                </Button>
-              )}
-              {invoice && can("invoices.delete") && (
-                <Button variant="dangerGhost" className="w-full" onClick={() => setRemoving(true)}>
-                  Hapus draf
-                </Button>
-              )}
-            </div>
-            <p className="text-xs leading-relaxed text-ink-muted">
-              Draf belum dihitung sebagai tagihan. Setelah diterbitkan, isinya terkunci dan pembayaran bisa dicatat.
-            </p>
-          </div>
-        </div>
+            )}
+            <Button type="submit" variant={can("invoices.issue") ? "secondary" : "primary"} loading={save.isPending && !issuing}>
+              Simpan draf
+            </Button>
+            {invoice && can("invoices.delete") && (
+              <Button variant="dangerGhost" onClick={() => setRemoving(true)}>
+                Hapus
+              </Button>
+            )}
+          </FormActions>
+        </FormLayout>
       </form>
 
-      {invoice && (
+      {
         <ConfirmDialog
           open={issuing}
           title="Terbitkan invoice?"
-          description={`Simpan perubahan terakhir, lalu kunci invoice ini senilai ${formatRupiah(totals.total)}. Setelah itu pembayaran bisa dicatat.`}
+          description={`Invoice senilai ${formatRupiah(totals.total)} akan disimpan dan dikunci. Setelah itu pembayaran bisa dicatat.`}
           confirmLabel="Simpan dan terbitkan"
           loading={save.isPending || issue.isPending}
           onClose={() => setIssuing(false)}
@@ -349,15 +325,20 @@ function InvoiceForm({
                 onSuccess: () => {
                   toast.success("Invoice diterbitkan", "Unduh PDF-nya lalu kirim ke customer.");
                   setIssuing(false);
+                  if (!invoice) router.replace(`/invoices/${saved.id}`);
                 },
-                onError: (e) => toast.error("Invoice belum diterbitkan", errorMessage(e)),
+                onError: (e) => {
+                  toast.error("Invoice belum diterbitkan", `${errorMessage(e)} Drafnya sudah tersimpan.`);
+                  setIssuing(false);
+                  if (!invoice) router.replace(`/invoices/${saved.id}`);
+                },
               }),
             )
           }
         >
           <p className="text-sm text-ink-muted">Salah nominal setelah terbit? Batalkan invoice lalu buat yang baru.</p>
         </ConfirmDialog>
-      )}
+      }
 
       {invoice && (
         <ConfirmDialog
