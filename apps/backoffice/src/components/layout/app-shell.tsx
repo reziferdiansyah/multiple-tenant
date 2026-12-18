@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { Icon } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
 import { useDismiss } from "@/components/ui/use-dismiss";
 import { adminNavigation, visibleTenantNavigation, type NavGroup } from "@/lib/navigation";
 import { initialsOf } from "@/lib/format";
@@ -338,6 +339,7 @@ function TenantSwitcher() {
 function UserMenu() {
   const { me, tenantId, logout } = useSession();
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -394,6 +396,7 @@ function UserMenu() {
             onClick={async () => {
               setOpen(false);
               await logout();
+              toast.info("Anda sudah keluar", "Sampai jumpa lagi.");
               router.replace("/login");
             }}
             className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-4 text-left text-sm font-medium text-danger-600 hover:bg-danger-50"

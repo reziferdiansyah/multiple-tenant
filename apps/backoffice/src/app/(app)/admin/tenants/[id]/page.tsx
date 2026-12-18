@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert, Badge, Card, CardHeader, PageHeader } from "@/components/ui/feedback";
@@ -88,6 +89,7 @@ export default function AdminTenantDetailPage() {
 }
 
 function ProfileTab({ tenant }: { tenant: AdminTenant }) {
+  const toast = useToast();
   const [form, setForm] = useState({
     name: tenant.name,
     business_type: tenant.business_type ?? "",
@@ -104,11 +106,10 @@ function ProfileTab({ tenant }: { tenant: AdminTenant }) {
         className="space-y-4 p-5"
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate(undefined);
+          save.mutate(undefined, { onSuccess: () => toast.success("Profil usaha disimpan") });
         }}
       >
         {save.isError && !error?.errors.name && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
-        {save.isSuccess && <Alert tone="success">Profil usaha tersimpan.</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nama usaha" error={error?.field("name")}>
             {(p) => <Input {...p} required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}
@@ -145,6 +146,7 @@ function ProfileTab({ tenant }: { tenant: AdminTenant }) {
 }
 
 function DomainTab({ tenantId }: { tenantId: number }) {
+  const toast = useToast();
   const domains = useTenantDomains(tenantId);
   const [domain, setDomain] = useState("");
   const add = useAdminMutation(() => adminApi.addDomain(tenantId, { domain: domain.trim().toLowerCase() }));
@@ -152,7 +154,6 @@ function DomainTab({ tenantId }: { tenantId: number }) {
   const remove = useAdminMutation((domainId: number) => adminApi.removeDomain(tenantId, domainId));
   const [removing, setRemoving] = useState<TenantDomain | null>(null);
   const addError = add.error instanceof ApiError ? add.error.field("domain") ?? add.error.message : add.isError ? errorMessage(add.error) : undefined;
-  const actionError = makePrimary.error ?? remove.error;
 
   return (
     <Card>
@@ -161,7 +162,12 @@ function DomainTab({ tenantId }: { tenantId: number }) {
         className="flex flex-col gap-2 border-b border-line p-5 sm:flex-row sm:items-start"
         onSubmit={(e) => {
           e.preventDefault();
-          add.mutate(undefined, { onSuccess: () => setDomain("") });
+          add.mutate(undefined, {
+            onSuccess: () => {
+              toast.success("Domain ditambahkan", domain.trim().toLowerCase());
+              setDomain("");
+            },
+          });
         }}
       >
         <div className="flex-1">
@@ -174,11 +180,6 @@ function DomainTab({ tenantId }: { tenantId: number }) {
         </Button>
       </form>
 
-      {actionError && (
-        <div className="px-5 pt-4">
-          <Alert tone="danger">{errorMessage(actionError)}</Alert>
-        </div>
-      )}
 
       {domains.isPending ? (
         <TableSkeleton rows={2} cols={2} />
@@ -199,7 +200,12 @@ function DomainTab({ tenantId }: { tenantId: number }) {
                     label="Jadikan domain utama"
                     tone="brand"
                     loading={makePrimary.isPending && makePrimary.variables === d.id}
-                    onClick={() => makePrimary.mutate(d.id)}
+                    onClick={() =>
+                      makePrimary.mutate(d.id, {
+                        onSuccess: () => toast.success("Domain utama diganti", d.domain),
+                        onError: (error) => toast.error("Gagal mengganti domain utama", errorMessage(error)),
+                      })
+                    }
                   />
                   <IconButton icon="trash" label="Hapus domain" tone="danger" onClick={() => setRemoving(d)} />
                 </div>
@@ -218,7 +224,16 @@ function DomainTab({ tenantId }: { tenantId: number }) {
             <Button variant="secondary" onClick={() => setRemoving(null)}>
               Batal
             </Button>
-            <Button variant="danger" loading={remove.isPending} onClick={() => removing && remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })}>
+            <Button variant="danger" loading={remove.isPending} onClick={() =>
+                removing &&
+                remove.mutate(removing.id, {
+                  onSuccess: () => {
+                    toast.success("Domain dihapus", removing.domain);
+                    setRemoving(null);
+                  },
+                  onError: (error) => toast.error("Gagal menghapus domain", errorMessage(error)),
+                })
+              }>
               Ya, hapus
             </Button>
           </>
@@ -238,6 +253,7 @@ function ModuleTab({ tenantId }: { tenantId: number }) {
 }
 
 function ModuleForm({ tenantId, modules }: { tenantId: number; modules: TenantModuleState[] }) {
+  const toast = useToast();
   const [enabled, setEnabled] = useState<string[]>(modules.filter((m) => m.is_enabled && !m.is_core).map((m) => m.slug));
   const save = useAdminMutation(() => adminApi.saveModules(tenantId, enabled));
 
@@ -248,11 +264,10 @@ function ModuleForm({ tenantId, modules }: { tenantId: number; modules: TenantMo
         className="p-5"
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate(undefined);
+          save.mutate(undefined, { onSuccess: () => toast.success("Modul disimpan", "Menu anggota usaha ini langsung diperbarui.") });
         }}
       >
         {save.isError && <Alert tone="danger" className="mb-4">{errorMessage(save.error)}</Alert>}
-        {save.isSuccess && <Alert tone="success" className="mb-4">Modul tersimpan. Menu anggota langsung diperbarui.</Alert>}
         <div className="grid gap-3 sm:grid-cols-2">
           {modules.map((module) => (
             <div key={module.slug} className="rounded-[var(--radius-control)] border border-line p-3">
@@ -279,6 +294,7 @@ function ModuleForm({ tenantId, modules }: { tenantId: number; modules: TenantMo
 }
 
 function ApiKeyTab({ tenantId }: { tenantId: number }) {
+  const toast = useToast();
   const keys = useTenantApiKeys(tenantId);
   const [name, setName] = useState("");
   const [plainKey, setPlainKey] = useState<string | null>(null);
@@ -301,6 +317,7 @@ function ApiKeyTab({ tenantId }: { tenantId: number }) {
             e.preventDefault();
             create.mutate(undefined, {
               onSuccess: (result) => {
+                toast.success("API key dibuat", "Salin key sekarang, karena hanya ditampilkan sekali.");
                 setPlainKey(result.meta.plain_key);
                 setName("");
               },
@@ -365,7 +382,15 @@ function ApiKeyTab({ tenantId }: { tenantId: number }) {
             <Button variant="secondary" onClick={() => setRevoking(null)}>
               Batal
             </Button>
-            <Button variant="danger" loading={revoke.isPending} onClick={() => revoking && revoke.mutate(revoking.id, { onSuccess: () => setRevoking(null) })}>
+            <Button variant="danger" loading={revoke.isPending} onClick={() =>
+              revoking &&
+              revoke.mutate(revoking.id, {
+                onSuccess: () => {
+                  toast.success("API key dicabut", revoking.name);
+                  setRevoking(null);
+                },
+              })
+            }>
               Ya, cabut
             </Button>
           </>
@@ -378,11 +403,18 @@ function ApiKeyTab({ tenantId }: { tenantId: number }) {
 }
 
 function CopyButton({ value }: { value: string }) {
+  const toast = useToast();
   const [copied, setCopied] = useState(false);
   return (
     <Button
       onClick={async () => {
-        await navigator.clipboard.writeText(value);
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          toast.error("Gagal menyalin otomatis", "Pilih teks key lalu salin secara manual.");
+          return;
+        }
+        toast.success("API key tersalin");
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}

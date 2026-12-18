@@ -45,15 +45,17 @@ export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promi
   }
 
   const xsrf = readCookie("XSRF-TOKEN");
+  // FormData (upload file): browser yang mengisi Content-Type beserta boundary.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
 
   const response = await fetch(`${API_URL}/api/v1${path}`, {
     ...init,
     method,
     credentials: "include",
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     headers: {
       Accept: "application/json",
-      "Content-Type": "application/json",
+      ...(isForm ? {} : { "Content-Type": "application/json" }),
       "X-Requested-With": "XMLHttpRequest",
       ...(xsrf ? { "X-XSRF-TOKEN": xsrf } : {}),
       ...(tenantId ? { "X-Tenant-Id": String(tenantId) } : {}),

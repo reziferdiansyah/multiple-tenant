@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Dialog } from "@/components/ui/dialog";
@@ -137,6 +138,7 @@ function TenantActions({ tenant, onToggle }: { tenant: AdminTenant; onToggle: (t
 }
 
 function ToggleStatusDialog({ tenant, onClose }: { tenant: AdminTenant | null; onClose: () => void }) {
+  const toast = useToast();
   const suspend = tenant?.status === "active";
   const save = useAdminMutation((t: AdminTenant) => adminApi.updateTenant(t.id, { status: suspend ? "suspended" : "active" }));
 
@@ -161,7 +163,15 @@ function ToggleStatusDialog({ tenant, onClose }: { tenant: AdminTenant | null; o
           <Button
             variant={suspend ? "danger" : "primary"}
             loading={save.isPending}
-            onClick={() => tenant && save.mutate(tenant, { onSuccess: onClose })}
+            onClick={() =>
+              tenant &&
+              save.mutate(tenant, {
+                onSuccess: () => {
+                  toast.success(suspend ? "Usaha dinonaktifkan" : "Usaha diaktifkan kembali", tenant.name);
+                  onClose();
+                },
+              })
+            }
           >
             {suspend ? "Ya, nonaktifkan" : "Ya, aktifkan"}
           </Button>
@@ -198,6 +208,7 @@ function CreateTenantDialog({ open, onClose }: { open: boolean; onClose: () => v
 
 function CreateTenantForm({ onDone }: { onDone: () => void }) {
   const router = useRouter();
+  const toast = useToast();
   const [form, setForm] = useState({ name: "", slug: "", business_type: "", owner_email: "", owner_name: "", owner_password: "" });
   const [slugTouched, setSlugTouched] = useState(false);
   const create = useAdminMutation(() =>
@@ -219,6 +230,7 @@ function CreateTenantForm({ onDone }: { onDone: () => void }) {
         e.preventDefault();
         create.mutate(undefined, {
           onSuccess: (result) => {
+            toast.success("Usaha dibuat", `${result.data.name} siap dipakai beserta akun Owner-nya.`);
             onDone();
             router.push(`/admin/tenants/${result.data.id}`);
           },

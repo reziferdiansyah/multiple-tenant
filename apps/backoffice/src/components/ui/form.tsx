@@ -41,6 +41,10 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return <input className={cn(control, "h-9 max-sm:h-11", className)} {...props} />;
 }
 
+export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cn(control, "min-h-24 py-2 leading-relaxed", className)} {...props} />;
+}
+
 export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={cn(control, "h-9 pr-8 max-sm:h-11", className)} {...props} />;
 }

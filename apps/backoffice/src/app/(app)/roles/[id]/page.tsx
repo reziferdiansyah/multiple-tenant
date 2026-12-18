@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { RequirePermission } from "@/components/layout/require-permission";
+import { useToast } from "@/components/ui/toast";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert, PageHeader } from "@/components/ui/feedback";
@@ -47,6 +48,7 @@ function RoleEditorLoader() {
 
 function RoleEditor({ role, groups }: { role: Role | null; groups: PermissionGroup[] }) {
   const router = useRouter();
+  const toast = useToast();
   const { can } = useSession();
   const [name, setName] = useState(role?.name ?? "");
   const [selected, setSelected] = useState<string[]>(role?.permissions ?? []);
@@ -100,12 +102,16 @@ function RoleEditor({ role, groups }: { role: Role | null; groups: PermissionGro
           e.preventDefault();
           save.mutate(
             { name, permissions: selected },
-            { onSuccess: (result) => !role && router.replace(`/roles/${result.data.id}`) },
+            {
+              onSuccess: (result) => {
+                toast.success(role ? "Peran disimpan" : "Peran dibuat", "Hak akses anggota dengan peran ini langsung diperbarui.");
+                if (!role) router.replace(`/roles/${result.data.id}`);
+              },
+            },
           );
         }}
       >
         {save.isError && !error?.field("name") && <Alert tone="danger">{error?.field("role") ?? errorMessage(save.error)}</Alert>}
-        {save.isSuccess && <Alert tone="success">Perubahan tersimpan. Hak akses anggota langsung diperbarui.</Alert>}
 
         <div className="max-w-md">
           <Field
@@ -183,7 +189,15 @@ function RoleEditor({ role, groups }: { role: Role | null; groups: PermissionGro
             <Button
               variant="danger"
               loading={remove.isPending}
-              onClick={() => role && remove.mutate(role.id, { onSuccess: () => router.replace("/roles") })}
+              onClick={() =>
+                role &&
+                remove.mutate(role.id, {
+                  onSuccess: () => {
+                    toast.success("Peran dihapus", `Peran ${role.name} sudah tidak ada.`);
+                    router.replace("/roles");
+                  },
+                })
+              }
             >
               Ya, hapus
             </Button>

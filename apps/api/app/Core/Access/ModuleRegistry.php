@@ -4,6 +4,8 @@ namespace App\Core\Access;
 
 use App\Models\Module;
 use App\Models\Permission;
+use App\Models\Tenant;
+use App\Models\TenantModule;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -44,6 +46,32 @@ class ModuleRegistry
 
             Permission::query()->whereNotIn('slug', $permissionSlugs)->delete();
             Module::query()->whereNotIn('slug', array_keys($this->definitions()))->delete();
+
+            $this->enableCoreModulesForAllTenants();
         });
+    }
+
+    /**
+     * Modul inti baru otomatis aktif untuk tenant yang sudah ada.
+     */
+    private function enableCoreModulesForAllTenants(): void
+    {
+        foreach (Module::query()->where('is_core', true)->pluck('id') as $moduleId) {
+            $tenantIds = Tenant::query()
+                ->whereDoesntHave('modules', fn ($query) => $query->where('modules.id', $moduleId))
+                ->pluck('id');
+
+            foreach ($tenantIds as $tenantId) {
+                TenantModule::query()->create([
+                    'tenant_id' => $tenantId,
+                    'module_id' => $moduleId,
+                    'is_enabled' => true,
+                    'enabled_at' => now(),
+                ]);
+            }
+
+            TenantModule::query()->where('module_id', $moduleId)->where('is_enabled', false)
+                ->update(['is_enabled' => true, 'enabled_at' => now()]);
+        }
     }
 }

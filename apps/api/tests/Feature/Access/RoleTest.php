@@ -87,7 +87,7 @@ it('isolates roles between tenants', function () {
 it('lists assignable permissions grouped by active module', function () {
     actingInTenant($this->owner, $this->tenant)->getJson('/api/v1/backoffice/permissions')
         ->assertOk()
-        ->assertJsonPath('data.*.slug', ['dashboard', 'access'])
+        ->assertJsonPath('data.*.slug', ['dashboard', 'media', 'access'])
         ->assertJsonPath('data.0.permissions.0.slug', 'dashboard.view');
 });
 

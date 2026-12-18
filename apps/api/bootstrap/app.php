@@ -4,6 +4,7 @@ use App\Core\Http\Middleware\EnsureActiveUser;
 use App\Core\Http\Middleware\EnsureSuperAdmin;
 use App\Core\Http\Middleware\ResolveBackofficeTenant;
 use App\Core\Http\Middleware\ResolvePublicTenant;
+use App\Modules\Cms\Http\Middleware\EnsurePublicModule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.public' => ResolvePublicTenant::class,
             'super-admin' => EnsureSuperAdmin::class,
             'user.active' => EnsureActiveUser::class,
+            'public.module' => EnsurePublicModule::class,
         ]);
 
         // Tenant context harus terisi sebelum route model binding,

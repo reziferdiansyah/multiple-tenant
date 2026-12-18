@@ -56,6 +56,46 @@ export const tenantNavigation: NavGroup[] = [
   },
 ];
 
+/** Disisipkan sebelum grup Tim: menu CMS (konten website tenant). */
+const websiteGroup: NavGroup = {
+  title: "CMS",
+  items: [
+    {
+      label: "Profil Perusahaan",
+      description: "Nama, kontak, WhatsApp, jam buka, dan lokasi yang tampil di website.",
+      href: "/website/profile",
+      icon: "building",
+      module: "company_profile",
+      permission: "company_profile.view",
+    },
+    {
+      label: "Layanan",
+      description: "Daftar layanan usaha beserta gambar, harga, dan urutan tampil.",
+      href: "/website/services",
+      icon: "briefcase",
+      module: "services",
+      permission: "services.view",
+    },
+    {
+      label: "SEO",
+      description: "Atur judul dan deskripsi website di Google dan saat dibagikan.",
+      href: "/website/seo",
+      icon: "search",
+      module: "seo",
+      permission: "seo.view",
+    },
+    {
+      label: "Media",
+      description: "Simpan foto dan file untuk dipakai di website.",
+      href: "/website/media",
+      icon: "image",
+      module: "media",
+      permission: "media.view",
+    },
+  ],
+};
+tenantNavigation.splice(1, 0, websiteGroup);
+
 /** Menu Super Admin (tidak membutuhkan tenant aktif). */
 export const adminNavigation: NavGroup = {
   title: "Kelola Platform",

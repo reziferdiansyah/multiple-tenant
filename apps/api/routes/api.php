@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Cms\Http\Controllers\FileController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +17,9 @@ Route::get('/health', fn () => response()->json([
     'status' => 'ok',
     'version' => 'v1',
 ]))->name('health');
+
+// File privat (bukti bayar, kwitansi): hanya lewat signed URL berumur pendek.
+Route::get('files/{media}', FileController::class)->middleware(['signed', 'throttle:public'])->whereNumber('media')->name('files.show');
 
 Route::prefix('backoffice')->name('backoffice.')->group(base_path('routes/backoffice.php'));
 

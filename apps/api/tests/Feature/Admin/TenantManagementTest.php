@@ -29,7 +29,7 @@ it('creates a tenant with core modules, default roles and a new owner account', 
 
     expect(ownerOf($tenant)->id)->toBe($owner->id)
         ->and(roleOf($tenant, 'staff')->is_system)->toBeTrue()
-        ->and(TenantModule::where('tenant_id', $tenant->id)->where('is_enabled', true)->count())->toBe(2)
+        ->and(TenantModule::where('tenant_id', $tenant->id)->where('is_enabled', true)->count())->toBe(3)
         ->and(AuditLog::where('tenant_id', $tenant->id)->where('action', 'created')->exists())->toBeTrue();
 
     fromBackoffice()->postJson('/api/v1/backoffice/auth/login', ['email' => 'budi@emodbor.test', 'password' => 'secret-123'])->assertOk();

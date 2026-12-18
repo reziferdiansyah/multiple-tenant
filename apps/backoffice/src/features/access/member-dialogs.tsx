@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/feedback";
@@ -35,6 +36,7 @@ export function MemberDialog({ member, onClose }: { member: Member | "new" | nul
 }
 
 function MemberForm({ member, onDone }: { member: Member | null; onDone: () => void }) {
+  const toast = useToast();
   const roles = useRoles();
   const [form, setForm] = useState<MemberInput>({
     email: "",
@@ -67,7 +69,15 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate(form, { onSuccess: onDone });
+        save.mutate(form, {
+          onSuccess: () => {
+            toast.success(
+              member ? "Perubahan anggota disimpan" : "Anggota ditambahkan",
+              member ? `Peran dan status ${member.user.name} sudah diperbarui.` : `${form.name || form.email} sekarang bisa masuk ke usaha ini.`,
+            );
+            onDone();
+          },
+        });
       }}
     >
       {generalError && <Alert tone="danger">{generalError}</Alert>}
@@ -133,6 +143,7 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
 }
 
 export function RemoveMemberDialog({ member, onClose }: { member: Member | null; onClose: () => void }) {
+  const toast = useToast();
   const remove = useTenantMutation((api, id: number) => api.fetch(`/backoffice/members/${id}`, { method: "DELETE" }));
   const error = remove.error instanceof ApiError ? remove.error.field("member") ?? remove.error.message : remove.isError ? errorMessage(remove.error) : null;
 
@@ -150,7 +161,15 @@ export function RemoveMemberDialog({ member, onClose }: { member: Member | null;
           <Button variant="secondary" onClick={onClose}>
             Batal
           </Button>
-          <Button variant="danger" loading={remove.isPending} onClick={() => member && remove.mutate(member.id, { onSuccess: onClose })}>
+          <Button variant="danger" loading={remove.isPending} onClick={() =>
+              member &&
+              remove.mutate(member.id, {
+                onSuccess: () => {
+                  toast.success("Anggota dikeluarkan", `${member.user.name} tidak bisa lagi membuka usaha ini.`);
+                  onClose();
+                },
+              })
+            }>
             Ya, keluarkan
           </Button>
         </>

@@ -10,7 +10,7 @@ type DialogProps = {
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
 };
 
 /**
@@ -35,7 +35,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       aria-labelledby="dialog-title"
       className={cn(
         "m-auto w-[calc(100%-2rem)] rounded-[var(--radius-card)] border border-line bg-surface p-0 text-ink shadow-[var(--shadow-overlay)]",
-        size === "md" ? "max-w-md" : "max-w-2xl",
+        size === "md" ? "max-w-md" : size === "lg" ? "max-w-2xl" : "max-w-4xl",
       )}
     >
       {open && (

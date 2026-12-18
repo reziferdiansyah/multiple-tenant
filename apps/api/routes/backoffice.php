@@ -9,6 +9,10 @@ use App\Modules\Admin\Http\Controllers\TenantApiKeyController;
 use App\Modules\Admin\Http\Controllers\TenantController;
 use App\Modules\Admin\Http\Controllers\TenantDomainController;
 use App\Modules\Admin\Http\Controllers\TenantModuleController;
+use App\Modules\Cms\Http\Controllers\CompanyProfileController;
+use App\Modules\Cms\Http\Controllers\MediaController;
+use App\Modules\Cms\Http\Controllers\SeoController;
+use App\Modules\Cms\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -64,5 +68,27 @@ Route::middleware(['auth:sanctum', 'user.active', 'throttle:backoffice'])->group
         Route::get('roles/{role}', [RoleController::class, 'show'])->middleware('can:roles.view')->name('roles.show');
         Route::patch('roles/{role}', [RoleController::class, 'update'])->middleware('can:roles.update')->name('roles.update');
         Route::delete('roles/{role}', [RoleController::class, 'destroy'])->middleware('can:roles.delete')->name('roles.destroy');
+
+        // M2 — Website (CMS & SEO)
+        Route::get('media', [MediaController::class, 'index'])->middleware('can:media.view')->name('media.index');
+        Route::post('media', [MediaController::class, 'store'])->middleware('can:media.upload')->name('media.store');
+        Route::patch('media/{media}', [MediaController::class, 'update'])->middleware('can:media.update')->name('media.update');
+        Route::delete('media/{media}', [MediaController::class, 'destroy'])->middleware('can:media.delete')->name('media.destroy');
+
+        Route::get('company-profile', [CompanyProfileController::class, 'show'])->middleware('can:company_profile.view')->name('company-profile.show');
+        Route::put('company-profile', [CompanyProfileController::class, 'update'])->middleware('can:company_profile.update')->name('company-profile.update');
+
+        Route::post('services/reorder', [ServiceController::class, 'reorder'])->middleware('can:services.update')->name('services.reorder');
+        Route::get('services', [ServiceController::class, 'index'])->middleware('can:services.view')->name('services.index');
+        Route::post('services', [ServiceController::class, 'store'])->middleware('can:services.create')->name('services.store');
+        Route::get('services/{service}', [ServiceController::class, 'show'])->middleware('can:services.view')->name('services.show');
+        Route::patch('services/{service}', [ServiceController::class, 'update'])->middleware('can:services.update')->name('services.update');
+        Route::delete('services/{service}', [ServiceController::class, 'destroy'])->middleware('can:services.delete')->name('services.destroy');
+
+        Route::get('seo/settings', [SeoController::class, 'settings'])->middleware('can:seo.view')->name('seo.settings');
+        Route::put('seo/settings', [SeoController::class, 'updateSettings'])->middleware('can:seo.update')->name('seo.settings.update');
+        Route::get('seo/pages', [SeoController::class, 'pages'])->middleware('can:seo.view')->name('seo.pages.index');
+        Route::get('seo/pages/{pageKey}', [SeoController::class, 'page'])->middleware('can:seo.view')->name('seo.pages.show');
+        Route::put('seo/pages/{pageKey}', [SeoController::class, 'updatePage'])->middleware('can:seo.update')->name('seo.pages.update');
     });
 });

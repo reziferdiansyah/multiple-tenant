@@ -9,10 +9,11 @@ it('returns the active modules and all their permissions for an owner', function
     actingInTenant(ownerOf($tenant), $tenant)->getJson('/api/v1/backoffice/context')
         ->assertOk()
         ->assertJsonPath('data.tenant.id', $tenant->id)
-        ->assertJsonPath('data.modules.*.slug', ['dashboard', 'access'])
+        ->assertJsonPath('data.modules.*.slug', ['dashboard', 'media', 'access'])
         ->assertJsonPath('data.roles', ['owner'])
         ->assertJsonPath('data.permissions', [
             'dashboard.view',
+            'media.delete', 'media.update', 'media.upload', 'media.view',
             'roles.create', 'roles.delete', 'roles.update', 'roles.view',
             'users.create', 'users.delete', 'users.update', 'users.view',
         ]);

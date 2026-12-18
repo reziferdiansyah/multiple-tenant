@@ -72,3 +72,98 @@ export type TenantApiKey = {
   revoked_at: string | null;
   created_at: string;
 };
+
+// --- M2: Website (CMS & SEO) ---
+
+export type Media = {
+  id: number;
+  url: string;
+  file_name: string;
+  mime_type: string;
+  file_size: number;
+  width: number | null;
+  height: number | null;
+  alt_text: string | null;
+  is_image: boolean;
+  disk: "public" | "private";
+  created_at: string;
+};
+
+export type SeoMetadata = {
+  meta_title: string | null;
+  meta_description: string | null;
+  canonical_url: string | null;
+  robots: string | null;
+  og_title: string | null;
+  og_description: string | null;
+  og_media_id: number | null;
+  og_image?: Media | null;
+  twitter_card: string | null;
+  twitter_title: string | null;
+  twitter_description: string | null;
+  twitter_media_id: number | null;
+  twitter_image?: Media | null;
+  focus_keyword: string | null;
+  schema_type: string | null;
+  schema_json: Record<string, unknown> | null;
+};
+
+export type PublishStatus = "draft" | "published";
+
+export type Service = {
+  id: number;
+  name: string;
+  slug: string;
+  short_description: string | null;
+  description: string | null;
+  image_media_id: number | null;
+  image?: Media | null;
+  price: string | null;
+  price_label: string | null;
+  status: PublishStatus;
+  sort_order: number;
+  seo?: SeoMetadata | null;
+  updated_at: string;
+};
+
+export type OpeningDay = { open: boolean; from?: string | null; to?: string | null };
+
+export type CompanyProfile = {
+  company_name: string;
+  tagline: string | null;
+  description: string | null;
+  logo_media_id: number | null;
+  logo: Media | null;
+  favicon_media_id: number | null;
+  favicon: Media | null;
+  phone: string | null;
+  email: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  social_links: Record<string, string>;
+  operating_hours: Record<string, OpeningDay>;
+  google_maps_url: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  legal_info: Record<string, string>;
+  updated_at?: string;
+};
+
+export type SeoSettings = {
+  site_name: string | null;
+  default_title: string | null;
+  title_separator: string;
+  default_description: string | null;
+  default_og_media_id: number | null;
+  default_og_image: Media | null;
+  default_robots: string;
+  canonical_base_url: string | null;
+  twitter_card: string;
+  twitter_site: string | null;
+  organization_name: string | null;
+  organization_logo_media_id: number | null;
+  organization_logo: Media | null;
+  social_profiles: Record<string, string>;
+};
+
+export type SeoPage = { key: string; name: string; path: string; is_customized: boolean; meta_title: string | null };

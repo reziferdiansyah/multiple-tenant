@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\User;
 use App\Modules\Admin\Actions\CreateTenant;
+use App\Modules\Admin\Actions\CreateTenantApiKey;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -86,4 +87,22 @@ function actingInTenant(User $user, Tenant $tenant): TestCase
 function fromBackoffice(): TestCase
 {
     return test()->withHeader('Referer', 'http://localhost:3000/');
+}
+
+/**
+ * Request website tenant: buat API key baru lalu kirim X-Tenant-Key.
+ */
+function asWebsite(Tenant $tenant): TestCase
+{
+    [, $plainKey] = app(CreateTenantApiKey::class)->handle($tenant, 'Website');
+
+    return test()->withHeader('X-Tenant-Key', $plainKey);
+}
+
+/**
+ * Jalankan $callback di dalam tenant context (untuk menyiapkan data di test).
+ */
+function inTenant(Tenant $tenant, callable $callback): mixed
+{
+    return app(TenantContext::class)->run($tenant, $callback);
 }

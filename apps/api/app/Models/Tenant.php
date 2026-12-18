@@ -82,4 +82,16 @@ class Tenant extends Model
             ->withPivot(['is_enabled', 'enabled_at'])
             ->withTimestamps();
     }
+
+    /**
+     * Apakah modul (slug) aktif untuk tenant ini.
+     */
+    public function hasModule(string $slug): bool
+    {
+        return TenantModule::query()
+            ->where('tenant_id', $this->id)
+            ->where('is_enabled', true)
+            ->whereIn('module_id', Module::query()->select('id')->where('slug', $slug))
+            ->exists();
+    }
 }

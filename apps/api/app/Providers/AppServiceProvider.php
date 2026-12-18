@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Core\Access\AccessResolver;
+use App\Core\Seo\SeoResolver;
 use App\Core\Tenancy\TenantContext;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -19,10 +22,16 @@ class AppServiceProvider extends ServiceProvider
         // Scoped: di-reset setiap request/job (aman untuk Octane dan queue worker).
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(AccessResolver::class);
+        $this->app->scoped(SeoResolver::class);
     }
 
     public function boot(): void
     {
+        // Nama stabil untuk seoable_type (tidak bergantung pada nama class).
+        Relation::morphMap([
+            'service' => Service::class,
+        ]);
+
         Model::preventLazyLoading(! $this->app->isProduction());
 
         $this->configureAuthorization();
