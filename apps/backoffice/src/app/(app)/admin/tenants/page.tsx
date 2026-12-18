@@ -29,7 +29,6 @@ export default function AdminTenantsPage() {
     <>
       <PageHeader
         title="Daftar Usaha"
-        description="Semua usaha (tenant) di platform. Buka satu usaha untuk mengatur domain, modul, dan API key website-nya."
         actions={
           <Button onClick={() => setCreating(true)}>
             <Icon name="plus" />

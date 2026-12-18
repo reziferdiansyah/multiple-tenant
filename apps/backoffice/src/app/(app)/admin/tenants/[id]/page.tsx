@@ -20,7 +20,7 @@ import {
 } from "@/features/admin/api";
 import { TenantStatusBadge } from "@/features/admin/tenant-status-badge";
 import { ApiError } from "@/lib/api";
-import { errorMessage, formatDate, formatDateTime } from "@/lib/format";
+import { errorMessage, formatDateTime } from "@/lib/format";
 import type { AdminTenant, TenantApiKey, TenantDomain, TenantModuleState } from "@/lib/types";
 
 const tabs = [
@@ -51,7 +51,6 @@ export default function AdminTenantDetailPage() {
           <PageHeader
             backHref="/admin/tenants"
             title={tenant.data.name}
-            description={`${tenant.data.business_type ?? "Jenis usaha belum diisi"} · ${tenant.data.members_count ?? 0} anggota · dibuat ${formatDate(tenant.data.created_at)}`}
             badge={<TenantStatusBadge status={tenant.data.status} />}
           />
 

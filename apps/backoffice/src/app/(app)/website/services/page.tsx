@@ -65,7 +65,6 @@ function Services() {
     <>
       <PageHeader
         title="Layanan"
-        description="Layanan yang ditawarkan usaha Anda. Hanya layanan berstatus Tayang yang muncul di website, sesuai urutan di sini."
         actions={
           can("services.create") && (
             <ButtonLink href="/website/services/new">
@@ -121,7 +120,7 @@ function Services() {
                   if (from >= 0) move(from, index);
                   setDragId(null);
                 }}
-                className={cn("flex items-center gap-3 px-3 py-3 transition-colors sm:px-4", dragId === service.id && "bg-brand-50 opacity-60", canReorder && "hover:bg-panel/40")}
+                className={cn("flex flex-wrap items-center gap-3 px-3 py-3 transition-colors sm:flex-nowrap sm:px-4", dragId === service.id && "bg-brand-50 opacity-60", canReorder && "hover:bg-panel/40")}
               >
                 {canReorder && (
                   <span className="hidden cursor-grab text-ink-faint active:cursor-grabbing md:block" aria-hidden="true">
@@ -148,7 +147,7 @@ function Services() {
                     <span className="max-sm:hidden"> · diubah {formatDate(service.updated_at)}</span>
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center">
+                <div className="flex shrink-0 items-center max-sm:-mt-1 max-sm:basis-full max-sm:justify-end">
                   {canReorder && (
                     <>
                       <IconButton icon="arrowUp" label="Naikkan urutan" disabled={index === 0 || reorder.isPending} onClick={() => move(index, index - 1)} />

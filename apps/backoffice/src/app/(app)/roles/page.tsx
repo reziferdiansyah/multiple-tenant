@@ -26,7 +26,6 @@ function Roles() {
     <>
       <PageHeader
         title="Peran & Hak Akses"
-        description="Setiap anggota punya peran. Peran menentukan menu apa saja yang boleh dibuka dan diubah."
         actions={
           can("roles.create") && (
             <ButtonLink href="/roles/new">

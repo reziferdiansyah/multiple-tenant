@@ -58,15 +58,14 @@ export function EmptyState({ title, description, action }: { title: string; desc
   );
 }
 
+/** Judul halaman saja, tanpa subjudul (keputusan desain). */
 export function PageHeader({
   title,
-  description,
   actions,
   badge,
   backHref,
 }: {
   title: string;
-  description?: string;
   actions?: React.ReactNode;
   /** Status kecil di samping judul, misalnya Aktif. */
   badge?: React.ReactNode;
@@ -75,12 +74,12 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         {backHref && (
           <Link
             href={backHref}
             aria-label="Kembali"
-            className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink-muted shadow-[var(--shadow-raised)] transition-colors hover:border-brand-500/30 hover:text-ink max-sm:h-10 max-sm:w-10"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink-muted shadow-[var(--shadow-raised)] transition-colors hover:border-brand-500/30 hover:text-ink max-sm:h-10 max-sm:w-10"
           >
             <Icon name="arrowLeft" className="h-4 w-4" />
           </Link>
@@ -90,7 +89,6 @@ export function PageHeader({
             <h1 className="text-xl font-semibold tracking-tight text-balance text-ink">{title}</h1>
             {badge}
           </div>
-          {description && <p className="mt-0.5 max-w-[70ch] text-sm text-pretty text-ink-muted">{description}</p>}
         </div>
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2 max-sm:[&>*]:flex-1">{actions}</div>}

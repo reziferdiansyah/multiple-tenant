@@ -35,7 +35,6 @@ function Members() {
     <>
       <PageHeader
         title="Anggota Tim"
-        description="Orang yang bisa masuk ke Backoffice usaha ini. Peran menentukan menu yang boleh mereka buka."
         actions={
           can("users.create") && (
             <Button onClick={() => setEditing("new")}>

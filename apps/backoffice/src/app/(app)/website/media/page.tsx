@@ -44,7 +44,7 @@ function MediaLibrary() {
 
   return (
     <>
-      <PageHeader title="Media" description="Foto dan file untuk website. Upload sekali, pakai di profil, layanan, dan SEO." />
+      <PageHeader title="Media" />
 
       {can("media.upload") && (
         <div className="mb-4">

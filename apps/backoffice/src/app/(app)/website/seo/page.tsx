@@ -37,7 +37,7 @@ function Seo() {
 
   return (
     <>
-      <PageHeader title="SEO" description="Atur cara website Anda tampil di Google dan saat link dibagikan ke WhatsApp atau media sosial." />
+      <PageHeader title="SEO" />
 
       <div role="tablist" aria-label="Bagian SEO" className="mb-5 flex gap-1 border-b border-line">
         {tabs.map((t) => (

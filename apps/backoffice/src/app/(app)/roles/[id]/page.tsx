@@ -82,11 +82,6 @@ function RoleEditor({ role, groups }: { role: Role | null; groups: PermissionGro
       <PageHeader
         backHref="/roles"
         title={role ? role.name : "Buat peran baru"}
-        description={
-          role?.is_owner
-            ? "Owner selalu bisa membuka semua menu yang aktif di usaha ini. Peran ini tidak bisa diubah."
-            : "Centang menu yang boleh dibuka dan diubah oleh anggota dengan peran ini."
-        }
         actions={
           role && !role.is_system && can("roles.delete") && (
             <Button variant="dangerGhost" onClick={() => setConfirmDelete(true)}>

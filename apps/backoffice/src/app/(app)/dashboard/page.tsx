@@ -20,12 +20,11 @@ function Dashboard() {
   const shortcuts = visibleTenantNavigation(can, hasModule)
     .flatMap((group) => group.items)
     .filter((item) => item.href !== "/dashboard");
-  const firstName = me?.user.name.split(" ")[0] ?? "";
   const myRoles = me?.user.is_super_admin ? "Super Admin" : me?.tenants.find((t) => t.id === tenantId)?.roles.join(", ");
 
   return (
     <>
-      <PageHeader title="Beranda" description={`Selamat datang, ${firstName}. Anda sedang mengelola ${context?.tenant.name}.`} />
+      <PageHeader title="Beranda" />
 
       <section aria-labelledby="shortcut-title" className="mb-6">
         <h2 id="shortcut-title" className="sr-only">

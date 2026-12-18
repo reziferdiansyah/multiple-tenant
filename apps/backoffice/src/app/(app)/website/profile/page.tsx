@@ -157,7 +157,7 @@ function ProfileForm({ profile }: { profile: CompanyProfile }) {
         });
       }}
     >
-      <PageHeader title="Profil Perusahaan" description="Identitas dan kontak usaha yang tampil di website: header, footer, halaman kontak, dan tombol WhatsApp." />
+      <PageHeader title="Profil Perusahaan" />
 
       <fieldset disabled={readOnly} className="space-y-5">
         <Card>
