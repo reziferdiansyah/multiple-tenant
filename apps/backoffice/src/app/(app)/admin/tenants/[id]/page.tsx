@@ -17,6 +17,8 @@ import {
   useTenantApiKeys,
   useTenantDomains,
   useTenantModules,
+  useTenantWebsite,
+  type TenantWebsiteSync,
 } from "@/features/admin/api";
 import { TenantStatusBadge } from "@/features/admin/tenant-status-badge";
 import { ApiError } from "@/lib/api";
@@ -28,6 +30,7 @@ const tabs = [
   { id: "domain", label: "Domain" },
   { id: "modul", label: "Modul" },
   { id: "api-key", label: "API Key" },
+  { id: "website", label: "Website" },
 ] as const;
 type TabId = (typeof tabs)[number]["id"];
 
@@ -80,6 +83,7 @@ export default function AdminTenantDetailPage() {
             {tab === "domain" && <DomainTab tenantId={id} />}
             {tab === "modul" && <ModuleTab tenantId={id} />}
             {tab === "api-key" && <ApiKeyTab tenantId={id} />}
+            {tab === "website" && <WebsiteTab tenantId={id} />}
           </div>
         </>
       )}
@@ -401,7 +405,7 @@ function ApiKeyTab({ tenantId }: { tenantId: number }) {
   );
 }
 
-function CopyButton({ value }: { value: string }) {
+function CopyButton({ value, label = "Salin key", copiedToast = "API key tersalin" }: { value: string; label?: string; copiedToast?: string }) {
   const toast = useToast();
   const [copied, setCopied] = useState(false);
   return (
@@ -413,13 +417,155 @@ function CopyButton({ value }: { value: string }) {
           toast.error("Gagal menyalin otomatis", "Pilih teks key lalu salin secara manual.");
           return;
         }
-        toast.success("API key tersalin");
+        toast.success(copiedToast);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
     >
       <Icon name={copied ? "check" : "key"} />
-      {copied ? "Tersalin" : "Salin key"}
+      {copied ? "Tersalin" : label}
     </Button>
+  );
+}
+
+/**
+ * Sambungan revalidasi: setelah konten diubah di Backoffice, API memberi tahu website
+ * agar halaman diperbarui dalam hitungan detik tanpa deploy ulang.
+ */
+function WebsiteTab({ tenantId }: { tenantId: number }) {
+  const website = useTenantWebsite(tenantId);
+  if (website.isPending) return <Skeleton className="h-64 w-full" />;
+  if (website.isError) return <Alert tone="danger">{errorMessage(website.error)}</Alert>;
+  return <WebsiteForm key={website.data.url ?? ""} tenantId={tenantId} sync={website.data} />;
+}
+
+function WebsiteForm({ tenantId, sync }: { tenantId: number; sync: TenantWebsiteSync }) {
+  const toast = useToast();
+  const [url, setUrl] = useState(sync.url ?? "");
+  const [secret, setSecret] = useState<string | null>(null);
+  const [confirmRotate, setConfirmRotate] = useState(false);
+  const save = useAdminMutation(() => adminApi.updateWebsite(tenantId, url.trim() || null));
+  const rotate = useAdminMutation(() => adminApi.rotateWebsiteSecret(tenantId));
+  const test = useAdminMutation(() => adminApi.testWebsite(tenantId));
+  const urlError = save.error instanceof ApiError ? (save.error.field("url") ?? save.error.message) : undefined;
+
+  return (
+    <>
+      <div className="space-y-5">
+        <Card>
+          <CardHeader
+            icon="globe"
+            title="Sinkron ke website"
+            description="Saat konten diubah di Backoffice, website diberi tahu agar halaman terkait langsung diperbarui."
+            actions={
+              sync.last_status && (
+                <Badge tone={sync.last_status === "success" ? "success" : "danger"}>{sync.last_status === "success" ? "Terhubung" : "Gagal terakhir"}</Badge>
+              )
+            }
+          />
+          <form
+            className="space-y-4 p-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save.mutate(undefined, { onSuccess: () => toast.success("URL revalidate disimpan") });
+            }}
+          >
+            <Field label="URL revalidate website" error={urlError} hint="Endpoint di website tenant, contoh: https://emodbor.com/api/revalidate">
+              {(p) => <Input {...p} type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />}
+            </Field>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-ink-muted">
+                Secret: {sync.has_secret ? <span className="font-medium text-ink">sudah dibuat</span> : <span className="font-medium text-warning-600">belum ada</span>}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" onClick={() => (sync.has_secret ? setConfirmRotate(true) : rotate.mutate(undefined, { onSuccess: (r) => setSecret(r.meta.plain_secret) }))} loading={rotate.isPending}>
+                  <Icon name="key" />
+                  {sync.has_secret ? "Ganti secret" : "Buat secret"}
+                </Button>
+                <Button type="submit" loading={save.isPending}>
+                  Simpan URL
+                </Button>
+              </div>
+            </div>
+          </form>
+        </Card>
+
+        <Card>
+          <CardHeader title="Uji sambungan" description="Kirim permintaan pembaruan semua halaman ke website sekarang." />
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 text-sm">
+              {sync.last_sent_at ? (
+                <>
+                  <p className={sync.last_status === "success" ? "text-ink" : "text-danger-600"}>{sync.last_message}</p>
+                  <p className="mt-0.5 text-xs text-ink-faint">Terakhir dikirim {formatDateTime(sync.last_sent_at)}</p>
+                </>
+              ) : (
+                <p className="text-ink-muted">Belum pernah dikirim.</p>
+              )}
+            </div>
+            <Button
+              variant="secondary"
+              disabled={!sync.url || !sync.has_secret}
+              loading={test.isPending}
+              onClick={() =>
+                test.mutate(undefined, {
+                  onSuccess: (r) => toast.success("Website berhasil diperbarui", r.meta.message),
+                  onError: (e) => toast.error("Website gagal diperbarui", e instanceof ApiError ? e.message : errorMessage(e)),
+                })
+              }
+            >
+              Kirim tes
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      <Dialog
+        open={confirmRotate}
+        onClose={() => setConfirmRotate(false)}
+        title="Ganti secret?"
+        description="Website berhenti menerima pembaruan sampai secret baru dipasang di server website."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmRotate(false)}>
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              loading={rotate.isPending}
+              onClick={() =>
+                rotate.mutate(undefined, {
+                  onSuccess: (r) => {
+                    setConfirmRotate(false);
+                    setSecret(r.meta.plain_secret);
+                  },
+                })
+              }
+            >
+              Ganti secret
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-ink-muted">Secret lama langsung tidak berlaku.</p>
+      </Dialog>
+
+      <Dialog
+        open={secret !== null}
+        onClose={() => setSecret(null)}
+        title="Salin secret sekarang"
+        description="Pasang sebagai REVALIDATE_SECRET di server website. Secret hanya ditampilkan sekali."
+      >
+        <div className="space-y-3">
+          <code className="block break-all rounded-[var(--radius-control)] border border-line bg-panel p-3 font-mono text-sm text-ink">{secret}</code>
+          <div className="flex justify-end gap-2">
+            <CopyButton value={secret ?? ""} label="Salin secret" copiedToast="Secret tersalin" />
+            <Button variant="secondary" onClick={() => setSecret(null)}>
+              Selesai
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </>
   );
 }

@@ -9,6 +9,7 @@ use App\Modules\Admin\Http\Controllers\TenantApiKeyController;
 use App\Modules\Admin\Http\Controllers\TenantController;
 use App\Modules\Admin\Http\Controllers\TenantDomainController;
 use App\Modules\Admin\Http\Controllers\TenantModuleController;
+use App\Modules\Admin\Http\Controllers\TenantWebsiteController;
 use App\Modules\Cms\Http\Controllers\ArticleCategoryController;
 use App\Modules\Cms\Http\Controllers\ArticleController;
 use App\Modules\Cms\Http\Controllers\CompanyProfileController;
@@ -46,6 +47,11 @@ Route::middleware(['auth:sanctum', 'user.active', 'throttle:backoffice'])->group
 
         Route::get('tenants/{tenant}/modules', [TenantModuleController::class, 'index'])->name('tenants.modules.index');
         Route::put('tenants/{tenant}/modules', [TenantModuleController::class, 'update'])->name('tenants.modules.update');
+
+        Route::get('tenants/{tenant}/website', [TenantWebsiteController::class, 'show'])->name('tenants.website.show');
+        Route::put('tenants/{tenant}/website', [TenantWebsiteController::class, 'update'])->name('tenants.website.update');
+        Route::post('tenants/{tenant}/website/secret', [TenantWebsiteController::class, 'rotateSecret'])->name('tenants.website.secret');
+        Route::post('tenants/{tenant}/website/test', [TenantWebsiteController::class, 'test'])->name('tenants.website.test');
 
         Route::get('tenants/{tenant}/api-keys', [TenantApiKeyController::class, 'index'])->name('tenants.api-keys.index');
         Route::post('tenants/{tenant}/api-keys', [TenantApiKeyController::class, 'store'])->name('tenants.api-keys.store');

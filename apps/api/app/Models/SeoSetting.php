@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Core\Audit\Auditable;
 use App\Core\Tenancy\BelongsToTenant;
+use App\Core\Website\RevalidatesWebsite;
+use App\Core\Website\WebsiteSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class SeoSetting extends Model
 {
-    use Auditable, BelongsToTenant;
+    use Auditable, BelongsToTenant, RevalidatesWebsite;
 
     protected $attributes = [
         'title_separator' => '|',
@@ -58,5 +60,13 @@ class SeoSetting extends Model
     public function organizationLogo(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'organization_logo_media_id');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function websiteTags(): array
+    {
+        return [WebsiteSync::ALL];
     }
 }

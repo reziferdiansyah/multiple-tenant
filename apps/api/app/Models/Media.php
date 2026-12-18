@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Core\Audit\Auditable;
 use App\Core\Tenancy\BelongsToTenant;
+use App\Core\Website\RevalidatesWebsite;
+use App\Core\Website\WebsiteSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +31,7 @@ use Illuminate\Support\Facades\URL;
 #[Fillable(['disk', 'file_name', 'file_path', 'mime_type', 'file_size', 'width', 'height', 'alt_text', 'uploaded_by'])]
 class Media extends Model
 {
-    use Auditable, BelongsToTenant, SoftDeletes;
+    use Auditable, BelongsToTenant, RevalidatesWebsite, SoftDeletes;
 
     public const PUBLIC_DISK = 'public';
 
@@ -67,5 +69,14 @@ class Media extends Model
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function websiteTags(): array
+    {
+        // Upload baru belum dipakai di halaman mana pun; ubah/hapus bisa memengaruhi semua halaman.
+        return $this->wasRecentlyCreated ? [] : [WebsiteSync::ALL];
     }
 }

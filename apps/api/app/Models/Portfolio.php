@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Core\Audit\Auditable;
 use App\Core\Seo\HasSeo;
 use App\Core\Tenancy\BelongsToTenant;
+use App\Core\Website\RevalidatesWebsite;
 use App\Enums\PublishStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +37,7 @@ use Illuminate\Support\Carbon;
 ])]
 class Portfolio extends Model
 {
-    use Auditable, BelongsToTenant, HasSeo, SoftDeletes;
+    use Auditable, BelongsToTenant, HasSeo, RevalidatesWebsite, SoftDeletes;
 
     protected $attributes = [
         'status' => 'draft',
@@ -93,5 +94,13 @@ class Portfolio extends Model
     public function seoPath(): string
     {
         return '/portofolio/'.$this->slug;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function websiteTags(): array
+    {
+        return ['portfolio', 'sitemap'];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Core\Audit\Auditable;
 use App\Core\Tenancy\BelongsToTenant;
+use App\Core\Website\RevalidatesWebsite;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,7 +34,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 ])]
 class SeoMetadata extends Model
 {
-    use Auditable, BelongsToTenant;
+    use Auditable, BelongsToTenant, RevalidatesWebsite;
 
     protected $table = 'seo_metadata';
 
@@ -66,5 +67,22 @@ class SeoMetadata extends Model
     public function twitterImage(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'twitter_media_id');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function websiteTags(): array
+    {
+        if ($this->page_key !== null) {
+            return ['seo'];
+        }
+
+        return match ($this->getAttribute('seoable_type')) {
+            'service' => ['services'],
+            'portfolio' => ['portfolio'],
+            'article' => ['articles'],
+            default => [],
+        };
     }
 }

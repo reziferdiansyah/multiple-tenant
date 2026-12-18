@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Core\Audit\Auditable;
 use App\Core\Seo\HasSeo;
 use App\Core\Tenancy\BelongsToTenant;
+use App\Core\Website\RevalidatesWebsite;
 use App\Enums\PublishStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['name', 'slug', 'short_description', 'description', 'image_media_id', 'price', 'price_label', 'status', 'sort_order'])]
 class Service extends Model
 {
-    use Auditable, BelongsToTenant, HasSeo, SoftDeletes;
+    use Auditable, BelongsToTenant, HasSeo, RevalidatesWebsite, SoftDeletes;
 
     protected $attributes = [
         'status' => 'draft',
@@ -63,5 +64,13 @@ class Service extends Model
     public function seoPath(): string
     {
         return '/layanan/'.$this->slug;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function websiteTags(): array
+    {
+        return ['services', 'sitemap'];
     }
 }

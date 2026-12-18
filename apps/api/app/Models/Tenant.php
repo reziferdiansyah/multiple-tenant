@@ -86,6 +86,14 @@ class Tenant extends Model
     /**
      * Apakah modul (slug) aktif untuk tenant ini.
      */
+    /**
+     * @return HasMany<TenantSetting, $this>
+     */
+    public function settings(): HasMany
+    {
+        return $this->hasMany(TenantSetting::class);
+    }
+
     public function hasModule(string $slug): bool
     {
         return TenantModule::query()

@@ -42,6 +42,21 @@ export function useTenantApiKeys(id: number) {
   });
 }
 
+export type TenantWebsiteSync = {
+  url: string | null;
+  has_secret: boolean;
+  last_status: "success" | "failed" | null;
+  last_message: string | null;
+  last_sent_at: string | null;
+};
+
+export function useTenantWebsite(id: number) {
+  return useQuery({
+    queryKey: ["admin", "tenants", id, "website"],
+    queryFn: async () => (await apiFetch<{ data: TenantWebsiteSync }>(`${base}/${id}/website`)).data,
+  });
+}
+
 /** Mutasi admin yang menyegarkan semua data admin dan sesi (daftar tenant di /me). */
 export function useAdminMutation<TInput, TResult = unknown>(request: (input: TInput) => Promise<TResult>) {
   const queryClient = useQueryClient();
@@ -55,6 +70,9 @@ export function useAdminMutation<TInput, TResult = unknown>(request: (input: TIn
 }
 
 export const adminApi = {
+  updateWebsite: (id: number, url: string | null) => apiFetch<{ data: TenantWebsiteSync }>(`${base}/${id}/website`, { method: "PUT", body: { url } }),
+  rotateWebsiteSecret: (id: number) => apiFetch<{ data: TenantWebsiteSync; meta: { plain_secret: string } }>(`${base}/${id}/website/secret`, { method: "POST" }),
+  testWebsite: (id: number) => apiFetch<{ data: TenantWebsiteSync; meta: { ok: boolean; message: string } }>(`${base}/${id}/website/test`, { method: "POST" }),
   createTenant: (body: unknown) => apiFetch<{ data: AdminTenant }>(base, { method: "POST", body }),
   updateTenant: (id: number, body: unknown) => apiFetch<{ data: AdminTenant }>(`${base}/${id}`, { method: "PATCH", body }),
   addDomain: (id: number, body: unknown) => apiFetch(`${base}/${id}/domains`, { method: "POST", body }),

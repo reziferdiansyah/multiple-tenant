@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Core\Audit\Auditable;
 use App\Core\Tenancy\BelongsToTenant;
+use App\Core\Website\RevalidatesWebsite;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class CompanyProfile extends Model
 {
-    use Auditable, BelongsToTenant;
+    use Auditable, BelongsToTenant, RevalidatesWebsite;
 
     protected function casts(): array
     {
@@ -49,5 +50,13 @@ class CompanyProfile extends Model
     public function favicon(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'favicon_media_id');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function websiteTags(): array
+    {
+        return ['company-profile'];
     }
 }
