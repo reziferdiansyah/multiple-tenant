@@ -109,6 +109,50 @@ return [
         ],
     ],
 
+    'customers' => [
+        'name' => 'Customer',
+        'description' => 'Data calon customer dan customer, termasuk sumber lead.',
+        'icon' => 'contact',
+        'sort_order' => 300,
+        'is_core' => false,
+        'permissions' => [
+            'customers.view' => 'Lihat customer',
+            'customers.create' => 'Tambah customer',
+            'customers.update' => 'Ubah customer',
+            'customers.delete' => 'Hapus customer',
+            'lead_sources.manage' => 'Kelola sumber lead',
+        ],
+    ],
+
+    'quotations' => [
+        'name' => 'Penawaran',
+        'description' => 'Penawaran harga (quotation) dengan item pekerjaan dan PDF.',
+        'icon' => 'receipt',
+        'sort_order' => 310,
+        'is_core' => false,
+        'permissions' => [
+            'quotations.view' => 'Lihat penawaran',
+            'quotations.create' => 'Buat penawaran',
+            'quotations.update' => 'Ubah draf penawaran',
+            'quotations.approve' => 'Tandai penawaran disetujui atau ditolak',
+            'quotations.delete' => 'Hapus draf penawaran',
+        ],
+    ],
+
+    'projects' => [
+        'name' => 'Proyek',
+        'description' => 'Proyek pekerjaan, bisa dibuat dari penawaran yang disetujui.',
+        'icon' => 'hammer',
+        'sort_order' => 320,
+        'is_core' => false,
+        'permissions' => [
+            'projects.view' => 'Lihat proyek',
+            'projects.create' => 'Buat proyek',
+            'projects.update' => 'Ubah proyek',
+            'projects.delete' => 'Hapus proyek',
+        ],
+    ],
+
     'access' => [
         'name' => 'Tim & Hak Akses',
         'description' => 'Atur anggota tim dan menu yang boleh mereka buka.',

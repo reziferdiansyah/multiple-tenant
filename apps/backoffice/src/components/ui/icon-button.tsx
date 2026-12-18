@@ -79,7 +79,12 @@ export function IconButton({ icon, label, tone = "neutral", href, onClick, loadi
 
   return (
     <>
-      {href ? (
+      {href && /^https?:\/\//.test(href) ? (
+        // Tautan keluar (contoh: WhatsApp) dibuka di tab baru.
+        <a href={href} target="_blank" rel="noopener noreferrer" {...shared}>
+          {content}
+        </a>
+      ) : href ? (
         <Link href={href} {...shared}>
           {content}
         </Link>

@@ -217,3 +217,88 @@ export type Article = {
 };
 
 export type SitemapEntry = { path: string; loc: string | null; lastmod: string | null; type: "page" | "service" | "portfolio" | "article" };
+
+// M4 — Customer & Penjualan
+
+export type LeadSource = { id: number; name: string; slug: string; is_active: boolean; sort_order: number; customers_count?: number };
+
+export type CustomerStatus = "lead" | "prospect" | "customer" | "inactive";
+export type ContactChannel = "whatsapp" | "phone" | "email" | "walk_in" | "other";
+
+export type Customer = {
+  id: number;
+  customer_number: string;
+  name: string;
+  company_name: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  address: string | null;
+  status: CustomerStatus;
+  lead_source_id: number | null;
+  lead_source?: { id: number; name: string } | null;
+  lead_source_detail: string | null;
+  contact_channel: ContactChannel | null;
+  notes: string | null;
+  converted_at: string | null;
+  created_at: string;
+  deleted: boolean;
+  quotations_count?: number;
+  projects_count?: number;
+  quotations?: Quotation[];
+  projects?: Project[];
+};
+
+export type QuotationStatus = "draft" | "sent" | "approved" | "rejected";
+export type QuotationDisplayStatus = QuotationStatus | "expired";
+export type DiscountType = "amount" | "percent";
+
+export type QuotationItem = { id?: number; description: string; quantity: string; unit: string | null; unit_price: string; subtotal: string };
+
+export type Quotation = {
+  id: number;
+  quotation_number: string;
+  title: string;
+  customer_id: number;
+  customer?: Pick<Customer, "id" | "customer_number" | "name" | "company_name" | "phone" | "whatsapp" | "email" | "address">;
+  quotation_date: string;
+  valid_until: string | null;
+  status: QuotationStatus;
+  display_status: QuotationDisplayStatus;
+  subtotal: string;
+  discount_type: DiscountType;
+  discount_value: string;
+  discount_amount: string;
+  tax_rate: string | null;
+  tax_amount: string;
+  total: string;
+  notes: string | null;
+  terms: string | null;
+  sent_at: string | null;
+  approved_at: string | null;
+  rejected_at: string | null;
+  created_at: string;
+  items?: QuotationItem[];
+  project?: { id: number; project_number: string; name: string } | null;
+};
+
+export type ProjectStatus = "draft" | "approved" | "in_progress" | "on_hold" | "completed" | "cancelled";
+
+export type Project = {
+  id: number;
+  project_number: string;
+  name: string;
+  description: string | null;
+  location: string | null;
+  customer_id: number;
+  customer?: Pick<Customer, "id" | "customer_number" | "name">;
+  quotation_id: number | null;
+  quotation?: { id: number; quotation_number: string; total: string } | null;
+  start_date: string | null;
+  target_end_date: string | null;
+  actual_end_date: string | null;
+  status: ProjectStatus;
+  contract_value: string;
+  notes: string | null;
+  created_at: string;
+};

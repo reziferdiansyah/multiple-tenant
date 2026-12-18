@@ -75,3 +75,24 @@ export type Paginated<T> = {
   data: T[];
   meta: { current_page: number; last_page: number; per_page: number; total: number };
 };
+
+/**
+ * Unduh file dari API (contoh: PDF penawaran) lalu simpan lewat browser.
+ * Memakai cookie session dan tenant aktif yang sama dengan apiFetch.
+ */
+export async function downloadFile(path: string, filename: string, tenantId?: number | null): Promise<void> {
+  const response = await fetch(`${API_URL}/api/v1${path}`, {
+    credentials: "include",
+    headers: { "X-Requested-With": "XMLHttpRequest", ...(tenantId ? { "X-Tenant-Id": String(tenantId) } : {}) },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, data.message ?? "File gagal diunduh.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement("a"), { href: url, download: filename });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

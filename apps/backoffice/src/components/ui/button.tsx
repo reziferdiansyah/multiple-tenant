@@ -57,8 +57,17 @@ export function ButtonLink({
   className?: string;
   children: React.ReactNode;
 }) {
+  const classes = cn(base, variants[variant], sizes[size], className);
+  // Tautan keluar (contoh: WhatsApp) dibuka di tab baru.
+  if (/^https?:\/\//.test(href)) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <Link href={href} className={cn(base, variants[variant], sizes[size], className)}>
+    <Link href={href} className={classes}>
       {children}
     </Link>
   );

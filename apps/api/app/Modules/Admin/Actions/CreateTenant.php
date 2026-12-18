@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Membuat tenant lengkap: modul (inti + pilihan), role bawaan, dan Tenant Owner.
+ * Membuat tenant lengkap: modul (inti + pilihan), role bawaan, data awal, dan Tenant Owner.
  * Owner memakai akun yang sudah ada bila email terdaftar, atau akun baru.
  */
 class CreateTenant
@@ -19,6 +19,7 @@ class CreateTenant
     public function __construct(
         private readonly SyncTenantModules $syncModules,
         private readonly SeedDefaultRoles $seedRoles,
+        private readonly SeedTenantDefaults $seedDefaults,
         private readonly TenantContext $context,
     ) {}
 
@@ -37,6 +38,7 @@ class CreateTenant
 
             $this->syncModules->handle($tenant, $data['modules'] ?? []);
             $this->seedRoles->handle($tenant);
+            $this->seedDefaults->handle($tenant);
 
             $owner = User::firstOrCreate(['email' => $data['owner']['email']], [
                 'name' => $data['owner']['name'] ?? $data['owner']['email'],

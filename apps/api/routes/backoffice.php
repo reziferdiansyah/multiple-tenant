@@ -18,6 +18,10 @@ use App\Modules\Cms\Http\Controllers\PortfolioCategoryController;
 use App\Modules\Cms\Http\Controllers\PortfolioController;
 use App\Modules\Cms\Http\Controllers\SeoController;
 use App\Modules\Cms\Http\Controllers\ServiceController;
+use App\Modules\Sales\Http\Controllers\CustomerController;
+use App\Modules\Sales\Http\Controllers\LeadSourceController;
+use App\Modules\Sales\Http\Controllers\ProjectController;
+use App\Modules\Sales\Http\Controllers\QuotationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -118,6 +122,36 @@ Route::middleware(['auth:sanctum', 'user.active', 'throttle:backoffice'])->group
         Route::get('articles/{article}', [ArticleController::class, 'show'])->middleware('can:articles.view')->name('articles.show');
         Route::patch('articles/{article}', [ArticleController::class, 'update'])->middleware('can:articles.update')->name('articles.update');
         Route::delete('articles/{article}', [ArticleController::class, 'destroy'])->middleware('can:articles.delete')->name('articles.destroy');
+
+        // M4 — Customer & Penjualan
+        Route::get('lead-sources', [LeadSourceController::class, 'index'])->middleware('can:customers.view')->name('lead-sources.index');
+        Route::post('lead-sources', [LeadSourceController::class, 'store'])->middleware('can:lead_sources.manage')->name('lead-sources.store');
+        Route::patch('lead-sources/{leadSource}', [LeadSourceController::class, 'update'])->middleware('can:lead_sources.manage')->name('lead-sources.update');
+        Route::delete('lead-sources/{leadSource}', [LeadSourceController::class, 'destroy'])->middleware('can:lead_sources.manage')->name('lead-sources.destroy');
+
+        Route::get('customers', [CustomerController::class, 'index'])->middleware('can:customers.view')->name('customers.index');
+        Route::post('customers', [CustomerController::class, 'store'])->middleware('can:customers.create')->name('customers.store');
+        Route::get('customers/{customer}', [CustomerController::class, 'show'])->middleware('can:customers.view')->name('customers.show');
+        Route::patch('customers/{customer}', [CustomerController::class, 'update'])->middleware('can:customers.update')->name('customers.update');
+        Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->middleware('can:customers.delete')->name('customers.destroy');
+
+        Route::get('quotations', [QuotationController::class, 'index'])->middleware('can:quotations.view')->name('quotations.index');
+        Route::post('quotations', [QuotationController::class, 'store'])->middleware('can:quotations.create')->name('quotations.store');
+        Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->middleware('can:quotations.view')->name('quotations.show');
+        Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('can:quotations.update')->name('quotations.update');
+        Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('can:quotations.delete')->name('quotations.destroy');
+        Route::get('quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->middleware('can:quotations.view')->name('quotations.pdf');
+        Route::post('quotations/{quotation}/send', [QuotationController::class, 'send'])->middleware('can:quotations.update')->name('quotations.send');
+        Route::post('quotations/{quotation}/approve', [QuotationController::class, 'approve'])->middleware('can:quotations.approve')->name('quotations.approve');
+        Route::post('quotations/{quotation}/reject', [QuotationController::class, 'reject'])->middleware('can:quotations.approve')->name('quotations.reject');
+        Route::post('quotations/{quotation}/duplicate', [QuotationController::class, 'duplicate'])->middleware('can:quotations.create')->name('quotations.duplicate');
+        Route::post('quotations/{quotation}/convert', [QuotationController::class, 'convert'])->middleware('can:projects.create')->name('quotations.convert');
+
+        Route::get('projects', [ProjectController::class, 'index'])->middleware('can:projects.view')->name('projects.index');
+        Route::post('projects', [ProjectController::class, 'store'])->middleware('can:projects.create')->name('projects.store');
+        Route::get('projects/{project}', [ProjectController::class, 'show'])->middleware('can:projects.view')->name('projects.show');
+        Route::patch('projects/{project}', [ProjectController::class, 'update'])->middleware('can:projects.update')->name('projects.update');
+        Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->middleware('can:projects.delete')->name('projects.destroy');
 
         Route::get('seo/sitemap', [SeoController::class, 'sitemap'])->middleware('can:seo.view')->name('seo.sitemap');
         Route::get('seo/settings', [SeoController::class, 'settings'])->middleware('can:seo.view')->name('seo.settings');

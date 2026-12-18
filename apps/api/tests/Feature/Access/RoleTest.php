@@ -10,7 +10,7 @@ it('lists roles of the active tenant with permissions and member counts', functi
 
     actingInTenant($this->owner, $this->tenant)->getJson('/api/v1/backoffice/roles')
         ->assertOk()
-        ->assertJsonCount(2, 'data')
+        ->assertJsonCount(count(config('roles')), 'data')
         ->assertJsonFragment(['slug' => 'owner', 'is_owner' => true, 'members_count' => 1])
         ->assertJsonFragment(['slug' => 'staff', 'permissions' => ['dashboard.view']]);
 });

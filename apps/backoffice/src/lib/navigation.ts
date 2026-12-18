@@ -110,7 +110,37 @@ const websiteGroup: NavGroup = {
     },
   ],
 };
-tenantNavigation.splice(1, 0, websiteGroup);
+/** Menu penjualan: customer, penawaran, proyek. */
+const salesGroup: NavGroup = {
+  title: "Penjualan",
+  items: [
+    {
+      label: "Customer",
+      description: "Calon customer dan customer, lengkap dengan kontak dan sumber lead.",
+      href: "/customers",
+      icon: "user",
+      module: "customers",
+      permission: "customers.view",
+    },
+    {
+      label: "Penawaran",
+      description: "Buat penawaran harga, unduh PDF, dan catat jawaban customer.",
+      href: "/quotations",
+      icon: "receipt",
+      module: "quotations",
+      permission: "quotations.view",
+    },
+    {
+      label: "Proyek",
+      description: "Pekerjaan yang sedang dan sudah dikerjakan beserta nilai kontraknya.",
+      href: "/projects",
+      icon: "tool",
+      module: "projects",
+      permission: "projects.view",
+    },
+  ],
+};
+tenantNavigation.splice(1, 0, salesGroup, websiteGroup);
 
 /** Menu Super Admin (tidak membutuhkan tenant aktif). */
 export const adminNavigation: NavGroup = {

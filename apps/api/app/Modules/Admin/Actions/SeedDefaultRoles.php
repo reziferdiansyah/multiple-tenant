@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\Tenant;
 
 /**
- * Membuat role bawaan (config/roles.php) untuk tenant baru.
+ * Membuat role bawaan (config/roles.php) yang belum dimiliki tenant.
  */
 class SeedDefaultRoles
 {
@@ -24,7 +24,8 @@ class SeedDefaultRoles
                 ]);
 
                 // Owner tidak memakai role_permissions: aksesnya dihitung dari modul aktif.
-                if ($slug === Role::OWNER) {
+                // Role yang sudah ada tidak disentuh: permission-nya mungkin sudah diatur Owner.
+                if ($slug === Role::OWNER || ! $role->wasRecentlyCreated) {
                     continue;
                 }
 
